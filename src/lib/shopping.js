@@ -228,6 +228,55 @@ export function planEdit(row, patch) {
 
 // ---- API con I/O (contratto condiviso) ----
 
+// ---- Storico ingredienti (per la ricerca di voci usate in passato) ----
+
+const HISTORY_KEY = 'mp_shop_history';
+const HISTORY_MAX = 500;
+
+export function loadHistory() {
+  try {
+    const h = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    return Array.isArray(h) ? h : [];
+  } catch { return []; }
+}
+
+/** Memorizza (o aggiorna) gli ingredienti passati; i più recenti vengono per primi. */
+export function rememberItems(items) {
+  try {
+    const add = items.filter((i) => nameKey(i.nome)).map((i) => ({
+      nome: String(i.nome).trim(), categoria: i.categoria || '', unita: normalizeUnit(i.unita),
+    }));
+    if (!add.length) return;
+    const keys = new Set(add.map((i) => nameKey(i.nome)));
+    const rest = loadHistory().filter((h) => !keys.has(nameKey(h.nome)));
+    localStorage.setItem(HISTORY_KEY, JSON.stringify([...add, ...rest].slice(0, HISTORY_MAX)));
+  } catch { /* storage non disponibile */ }
+}
+
+/**
+ * Ingredienti usati in passato che contengono `q`: impostazioni + storico, senza duplicati
+ * e senza i nomi già presenti in lista (`excludeNames`).
+ */
+export function searchPast(q, settings, history, excludeNames = [], limit = 6) {
+  const k = nameKey(q);
+  if (!k) return [];
+  const seen = new Set(excludeNames.map(nameKey));
+  const out = [];
+  const pool = [
+    ...history,
+    ...(settings?.ingredienti || []).map((i) => ({ nome: i.nome, categoria: i.categoria, unita: '' })),
+  ];
+  for (const h of pool) {
+    const n = nameKey(h.nome);
+    if (!n.includes(k) || seen.has(n)) continue;
+    seen.add(n);
+    out.push(h);
+  }
+  return out
+    .sort((a, b) => Number(!nameKey(a.nome).startsWith(k)) - Number(!nameKey(b.nome).startsWith(k)))
+    .slice(0, limit);
+}
+
 export const listShopping = (source) => source.list('shopping');
 
 /** Aggiunge/unisce ingredienti. Ritorna le voci create/aggiornate. */

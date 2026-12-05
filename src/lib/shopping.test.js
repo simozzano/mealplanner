@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, replaceOrigin, groupItems } from './shopping.js';
+import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, replaceOrigin, groupItems, searchPast } from './shopping.js';
 
 const settings = {
   categorie: [{ nome: 'Dispensa', emoji: '🫙' }, { nome: 'Bevande', emoji: '🥤' }],
@@ -124,5 +124,15 @@ describe('planEdit / groupItems', () => {
   it('raggruppa seguendo l\'ordine delle categorie', () => {
     const g = groupItems([{ nome: 'a', categoria: 'Bevande' }, { nome: 'b', categoria: 'Dispensa' }, { nome: 'c', categoria: 'Zzz' }], settings);
     expect(g.map((x) => x.key)).toEqual(['Dispensa', 'Bevande', 'Zzz']);
+  });
+});
+
+describe('searchPast', () => {
+  it('trova per sottostringa, senza duplicati né voci già in lista', () => {
+    const hist = [{ nome: 'Funghi cardoncelli', categoria: 'Verdura', unita: 'gr' }, { nome: 'Farina', categoria: 'Dispensa', unita: 'gr' }];
+    const r = searchPast('cardon', settings, hist, []);
+    expect(r.map((x) => x.nome)).toEqual(['Funghi cardoncelli']);
+    expect(searchPast('farin', settings, hist, []).map((x) => x.nome)).toEqual(['Farina']);
+    expect(searchPast('cardon', settings, hist, ['funghi Cardoncelli'])).toHaveLength(0);
   });
 });

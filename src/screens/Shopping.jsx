@@ -3,7 +3,7 @@ import { useApp } from '../context.jsx';
 import { applyOps } from '../api/dataSource.js';
 import { ItemForm } from './shopping/ItemForm.jsx';
 import {
-  addIngredients, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey,
+  addIngredients, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey, loadHistory, rememberItems, searchPast,
 } from '../lib/shopping.js';
 import '../styles/shopping.css';
 
@@ -15,7 +15,7 @@ export function Shopping() {
   const [groupBy, setGroupBy] = useState('categoria');
   const [market, setMarket] = useState('');
   const [query, setQuery] = useState('');
-  const [newName, setNewName] = useState('');
+  const [newItem, setNewItem] = useState({});
   // Modifiche locali non ancora salvate: spunte (id -> bool) ed eliminazioni (id)
   const [bought, setBought] = useState({});
   const [removed, setRemoved] = useState([]);
@@ -62,6 +62,7 @@ export function Shopping() {
           .map(([id, acquistato]) => ({ op: 'update', entity: 'shopping', id, data: { acquistato } })),
         ...removed.map((id) => ({ op: 'delete', entity: 'shopping', id })),
       ]);
+      rememberItems(base.filter((r) => removed.includes(r.id)));
       setBase(rows);
       discard();
     } catch (e) {
@@ -77,9 +78,10 @@ export function Shopping() {
       await source.update('shopping', editing.id, rest);
     } else {
       await addIngredients(source, settings, [data], '');
+      rememberItems([data]);
     }
     setEditing(undefined);
-    setNewName('');
+    setNewItem({});
   });
 
   if (!rows) return <section><h1>Lista della Spesa</h1><p class="muted">{error || 'Caricamento…'}</p></section>;
@@ -90,7 +92,7 @@ export function Shopping() {
   const boughtCount = rows.filter((r) => isBought(r.acquistato)).length;
   const q = nameKey(query);
   const matches = q ? rows.filter((r) => nameKey(r.nome).includes(q)).slice(0, 6) : [];
-  const exact = rows.some((r) => nameKey(r.nome) === q);
+  const past = searchPast(query, settings, loadHistory(), rows.map((r) => r.nome), 8 - matches.length);
   const catEmoji = (k) => settings.categorie.find((c) => c.nome === k)?.emoji || '';
 
   return (
@@ -118,13 +120,19 @@ export function Shopping() {
                     </button>
                   </li>
                 ))}
-                {!exact && (
-                  <li>
-                    <button class="sp-suggest-add" onClick={() => { setNewName(query.trim()); setEditing(null); setQuery(''); }}>
-                      + Aggiungi «{query.trim()}»
+                {past.map((h) => (
+                  <li key={`past-${h.nome}`}>
+                    <button onClick={() => { setNewItem(h); setEditing(null); setQuery(''); }}>
+                      <span>{lookupEmoji(h.nome, h.categoria, settings)} {h.nome}</span>
+                      <small>usato in passato</small>
                     </button>
                   </li>
-                )}
+                ))}
+                <li>
+                  <button class="sp-suggest-add" onClick={() => { setNewItem({ nome: query.trim() }); setEditing(null); setQuery(''); }}>
+                    + Aggiungi «{query.trim()}»
+                  </button>
+                </li>
               </ul>
             )}
           </div>
@@ -177,7 +185,7 @@ export function Shopping() {
         </div>
       ))}
       {editing !== undefined && (
-        <ItemForm item={editing} initialName={newName} rows={rows} settings={settings} onSave={save} onCancel={() => { setEditing(undefined); setNewName(''); }} />
+        <ItemForm item={editing} initial={newItem} rows={rows} settings={settings} onSave={save} onCancel={() => { setEditing(undefined); setNewItem({}); }} />
       )}
     </section>
   );
