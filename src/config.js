@@ -1,5 +1,5 @@
 // URL della Web App di Google Apps Script (incollare qui dopo il deploy).
-export const GAS_URL = 'https://script.google.com/macros/s/AKfycbxD35uFXvO3dNrzYzndQOna1W_Ukb7eLFhJ4uXjguZYN0oPYOxzXgfzpfzObOdNArNVxg/exec';
+export const GAS_URL = 'https://script.google.com/macros/s/AKfycbxwRhV3nCLsviUPK5062oZZsPjNhSBO5q5tCcEqmDLoI9eDn4l9T1HHiKDswRENlDfZeg/exec';
 
 // Token speciale: usa i dati fittizi locali (mock/mock.xlsx) invece del backend.
 export const MOCK_TOKEN = 'mock';
