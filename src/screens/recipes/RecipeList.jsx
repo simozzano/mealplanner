@@ -22,7 +22,7 @@ export function RecipeList({ recipes, tipiPasto, onOpen, onNew }) {
   return (
     <>
       <div class="rc-head">
-        <h1>Ricette</h1>
+        <h1>Ricette{recipes ? ` (${filtered.length})` : ''}</h1>
         <button class="rc-btn rc-primary" onClick={onNew}>+ Nuova</button>
       </div>
       <RecipeSearch value={search} onChange={setSearch} suggestions={settings.ingredienti.map((i) => i.nome)} />
