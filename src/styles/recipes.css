@@ -10,7 +10,7 @@
 }
 .rc-btn:disabled { opacity: .6; }
 .rc-primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
-.rc-danger { color: #c53030; }
+.rc-danger { color: var(--danger); }
 .rc-btn-link { background: none; border: 0; color: var(--primary); font: inherit; font-size: .85rem; padding: .4rem; cursor: pointer; }
 
 .rc-input {
@@ -39,7 +39,7 @@ textarea.rc-input { resize: vertical; }
 }
 .rc-thumb {
   flex: none; width: 84px; height: 84px; border-radius: 8px; overflow: hidden;
-  background: #eef2ee; display: grid; place-items: center; font-size: 2rem;
+  background: var(--thumb-bg); display: grid; place-items: center; font-size: 2rem;
 }
 .rc-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .rc-card-body { display: flex; flex-direction: column; gap: .4rem; justify-content: center; min-width: 0; }

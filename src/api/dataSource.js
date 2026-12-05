@@ -26,6 +26,7 @@ export const ENTITIES = {
   shopping: 'Spesa',
   planner: 'Planner',
   history: 'Storico_Ingredienti',
+  appSettings: 'Impostazioni_App',
 };
 
 export function sheetOf(entity) {

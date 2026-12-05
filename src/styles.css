@@ -5,12 +5,34 @@
   --muted: #6b7280;
   --primary: #2f855a;
   --border: #e5e7eb;
+  --tint: #e6f4ec;
+  --tint-sel: #f0f7f3;
+  --warn-bg: #fffbea;
+  --warn-border: #f6e05e;
+  --thumb-bg: #eef2ee;
+  --danger: #c53030;
+  color-scheme: light;
   --tabbar-h: 56px;
   --sidebar-w: 240px;
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
+}
+:root[data-theme="dark"] {
+  --bg: #14181c;
+  --surface: #1e242a;
+  --text: #e5e9ec;
+  --muted: #9aa5b1;
+  --primary: #48a878;
+  --border: #323a42;
+  --tint: #1f3a2d;
+  --tint-sel: #1b2f25;
+  --warn-bg: #3a3320;
+  --warn-border: #7a6a1f;
+  --thumb-bg: #2a312c;
+  --danger: #fc8181;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -24,10 +46,11 @@ body {
 }
 h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
 .muted { color: var(--muted); }
-.error { color: #c53030; margin: 0; font-size: .9rem; }
+.error { color: var(--danger); margin: 0; font-size: .9rem; }
 .splash { display: grid; place-items: center; height: 100vh; color: var(--muted); }
 
-button { font: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { color: inherit; }
 .btn-link { background: none; border: 0; color: inherit; padding: .5rem; text-align: left; }
 
 /* ---------- Layout mobile-first: tab bar in basso ---------- */
@@ -82,7 +105,7 @@ button { font: inherit; cursor: pointer; }
     flex-direction: row; justify-content: flex-start; gap: .75rem;
     height: auto; padding: .65rem .75rem; border-radius: 8px; font-size: 1rem;
   }
-  .nav-item.active { background: #e6f4ec; }
+  .nav-item.active { background: var(--tint); }
   .nav-icon svg { width: 1.3rem; height: 1.3rem; }
   .nav-label .full { display: inline; }
   .nav-label .short { display: none; }
@@ -111,3 +134,11 @@ button { font: inherit; cursor: pointer; }
   background: var(--primary); color: #fff; font-weight: 600;
 }
 .login-card button:disabled { opacity: .6; }
+
+/* ---------- Scelta utente ---------- */
+.person-list { display: grid; gap: .6rem; }
+.person-list button {
+  padding: .85rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); font-weight: 600; font-size: 1.05rem;
+}
+.person-list button:hover { border-color: var(--primary); }

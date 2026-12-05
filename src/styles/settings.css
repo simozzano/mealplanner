@@ -1,0 +1,6 @@
+.st h2 { font-size: 1rem; margin: 1.25rem 0 .5rem; color: var(--muted); }
+.st-themes { display: flex; gap: .5rem; flex-wrap: wrap; }
+.st-themes button, .st-actions button, .st-switch { padding: .55rem 1rem; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; min-height: 40px; }
+.st-themes button.on, .st-actions .primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.st-actions { display: flex; gap: .5rem; margin-top: .75rem; }
+.st button:disabled { opacity: .5; }

@@ -4,6 +4,7 @@ export const ROUTES = [
   { path: '/planner', label: 'Planner', icon: '📅' },
   { path: '/spesa', label: 'Lista della Spesa', short: 'Spesa', icon: '🛒' },
   { path: '/ricette', label: 'Ricette', icon: '🍳' },
+  { path: '/impostazioni', label: 'Impostazioni', short: 'Impost.', icon: '⚙️' },
 ];
 export const DEFAULT_ROUTE = '/planner';
 

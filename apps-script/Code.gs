@@ -22,7 +22,8 @@ var ENTITIES = {
   recipeIngredients: 'Ingredienti_Ricetta',
   shopping: 'Spesa',
   planner: 'Planner',
-  history: 'Storico_Ingredienti'
+  history: 'Storico_Ingredienti',
+  appSettings: 'Impostazioni_App'
 };
 
 function doPost(e) {
