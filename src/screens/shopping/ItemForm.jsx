@@ -2,9 +2,9 @@ import { useState } from 'preact/hooks';
 import { UNITS, lookupCategoria, normalizeUnit } from '../../lib/shopping.js';
 
 /** Dialog di aggiunta/modifica voce. `item` null = nuova. */
-export function ItemForm({ item, rows, settings, onSave, onCancel }) {
-  const [nome, setNome] = useState(item?.nome || '');
-  const [categoria, setCategoria] = useState(item?.categoria || '');
+export function ItemForm({ item, initialName = '', rows, settings, onSave, onCancel }) {
+  const [nome, setNome] = useState(item?.nome || initialName);
+  const [categoria, setCategoria] = useState(item?.categoria || (item ? '' : lookupCategoria(initialName, settings, rows)));
   const [quantita, setQuantita] = useState(item ? String(item.quantita) : '1');
   const [unita, setUnita] = useState(item ? normalizeUnit(item.unita) : 'num.');
   const [nota, setNota] = useState(item?.nota || '');

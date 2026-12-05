@@ -29,3 +29,13 @@
 .sp-pending span { flex: 1; min-width: 8rem; }
 .sp-pending button { padding: .45rem .9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .sp-pending .sp-btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.sp-search { position: relative; flex: 1; min-width: 0; }
+.sp-search input { width: 100%; padding: .55rem .7rem; font: inherit; font-size: 16px; border: 1px solid var(--border); border-radius: 8px; }
+.sp-suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.12); overflow: hidden; }
+.sp-bar .sp-suggest button { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-radius: 0; text-align: left; padding: .6rem .75rem; }
+.sp-suggest li + li button { border-top: 1px solid var(--border); }
+.sp-suggest small { color: var(--muted); }
+.sp-bar .sp-suggest-add { color: var(--primary); font-weight: 600; }
+.sp-bar .sp-eraser { display: inline-flex; align-items: center; gap: .3rem; }
+.sp-eraser:disabled { opacity: .5; }

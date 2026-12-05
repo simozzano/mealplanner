@@ -83,7 +83,7 @@ export function Planner() {
   const dayEntries = (iso) => MEALS.flatMap((m) => (slots[`${iso}|${m.key}`] || []).map((e) => ({ e, m })));
 
   return (
-    <section class="planner">
+    <section class="planner" style={{ '--rows': Math.ceil(days.length / 7) }}>
       <div class="pl-head">
         <h1>Planner</h1>
         <button class="pl-primary" onClick={() => setUi({ type: 'wizard', preset: {} })}>+ Aggiungi</button>

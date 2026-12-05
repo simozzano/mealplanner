@@ -30,7 +30,6 @@
 @media (min-width: 768px) {
   .pl-overlay { align-items: center; }
   .pl-dialog { border-radius: 14px; }
-  .pl-grid { max-width: 640px; }
 }
 
 .pl-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -38,10 +37,12 @@
 .pl-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
 .pl-views { display: flex; gap: .4rem; margin: .5rem 0; flex-wrap: wrap; }
 .pl-views button.on, .pl-chips button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
-.pl-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; }
+.planner { display: flex; flex-direction: column; height: calc(100dvh - 2.75rem - var(--sat) - var(--tabbar-h) - var(--sab) - 1rem); min-height: 360px; }
+@media (min-width: 768px) { .planner { height: calc(100dvh - 4rem); } }
+.pl-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(var(--rows), minmax(0, 1fr)); gap: .35rem; }
 .pl-wd { text-align: center; font-size: .75rem; color: var(--muted); text-transform: uppercase; }
 .pl-sq {
-  position: relative; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0; overflow: hidden;
 }
 .pl-sq.is-today { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary); }

@@ -14,6 +14,8 @@ export function Shopping() {
   const [editing, setEditing] = useState(undefined); // undefined chiuso, null nuova, oggetto = modifica
   const [groupBy, setGroupBy] = useState('categoria');
   const [market, setMarket] = useState('');
+  const [query, setQuery] = useState('');
+  const [newName, setNewName] = useState('');
   // Modifiche locali non ancora salvate: spunte (id -> bool) ed eliminazioni (id)
   const [bought, setBought] = useState({});
   const [removed, setRemoved] = useState([]);
@@ -77,6 +79,7 @@ export function Shopping() {
       await addIngredients(source, settings, [data], '');
     }
     setEditing(undefined);
+    setNewName('');
   });
 
   if (!rows) return <section><h1>Lista della Spesa</h1><p class="muted">{error || 'Caricamento…'}</p></section>;
@@ -85,6 +88,9 @@ export function Shopping() {
   const visible = market ? rows.filter((r) => nameKey(r.supermercato) === nameKey(market)) : rows;
   const groups = groupItems(visible, settings, groupBy);
   const boughtCount = rows.filter((r) => isBought(r.acquistato)).length;
+  const q = nameKey(query);
+  const matches = q ? rows.filter((r) => nameKey(r.nome).includes(q)).slice(0, 6) : [];
+  const exact = rows.some((r) => nameKey(r.nome) === q);
   const catEmoji = (k) => settings.categorie.find((c) => c.nome === k)?.emoji || '';
 
   return (
@@ -99,8 +105,39 @@ export function Shopping() {
       )}
       <div class="sp-bar">
         <div class="sp-bar-row">
-          <button class="sp-btn-primary" onClick={() => setEditing(null)}>+ Aggiungi</button>
-          <button disabled={!boughtCount} onClick={clearBought}>Svuota acquistati ({boughtCount})</button>
+          <div class="sp-search">
+            <input type="search" value={query} placeholder="Cerca o aggiungi ingrediente…" aria-label="Cerca ingrediente"
+              onInput={(e) => setQuery(e.target.value)} />
+            {q && (
+              <ul class="sp-suggest">
+                {matches.map((r) => (
+                  <li key={r.id}>
+                    <button onClick={() => { setEditing(r); setQuery(''); }}>
+                      <span>{lookupEmoji(r.nome, r.categoria, settings)} {r.nome}</span>
+                      <small>{formatQty(r.quantita, r.unita)}</small>
+                    </button>
+                  </li>
+                ))}
+                {!exact && (
+                  <li>
+                    <button class="sp-suggest-add" onClick={() => { setNewName(query.trim()); setEditing(null); setQuery(''); }}>
+                      + Aggiungi «{query.trim()}»
+                    </button>
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+          <button class="sp-eraser" disabled={!boughtCount} onClick={clearBought}
+            title="Rimuovi gli acquistati" aria-label={`Rimuovi gli acquistati (${boughtCount})`}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 21h12" />
+              <path d="M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 20H8l-2.5-2.5a2 2 0 0 1 0-3z" />
+              <path d="M9 11.5l5 5" />
+            </svg>
+            <span>({boughtCount})</span>
+          </button>
         </div>
         <div class="sp-bar-row">
           <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)} aria-label="Raggruppa per">
@@ -140,7 +177,7 @@ export function Shopping() {
         </div>
       ))}
       {editing !== undefined && (
-        <ItemForm item={editing} rows={rows} settings={settings} onSave={save} onCancel={() => setEditing(undefined)} />
+        <ItemForm item={editing} initialName={newName} rows={rows} settings={settings} onSave={save} onCancel={() => { setEditing(undefined); setNewName(''); }} />
       )}
     </section>
   );
