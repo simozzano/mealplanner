@@ -228,6 +228,47 @@ export function planEdit(row, patch) {
 
 // ---- API con I/O (contratto condiviso) ----
 
+// ---- Copia di lavoro locale (modifiche non ancora salvate) ----
+
+/**
+ * Aggiunge `data` alla copia locale `rows` (con le stesse regole di merge di planAdd).
+ * Le righe nuove ricevono un id provvisorio da `makeId()` e il flag `_new`.
+ */
+export function addToDraft(rows, settings, data, makeId) {
+  const { creates, updates } = planAdd(rows, settings, [data], '');
+  const changed = new Map(updates.map((u) => [u.id, u.row]));
+  return [
+    ...rows.map((r) => changed.get(r.id) || r),
+    ...creates.map(({ tempId, ...r }) => ({ ...r, id: makeId(), _new: true })),
+  ];
+}
+
+const sameField = (f, a, b) => (
+  f === 'acquistato' ? isBought(a) === isBought(b)
+    : f === 'quantita' ? num(a) === num(b)
+      : String(a ?? '') === String(b ?? '')
+);
+
+/**
+ * Differenza fra lo stato del foglio (`base`) e la copia locale (`draft`):
+ * { creates: [{id, data}], updates: [{id, data (solo campi cambiati)}], deletes: [id] }.
+ */
+export function diffRows(base, draft) {
+  const baseById = new Map(base.map((r) => [r.id, r]));
+  const draftIds = new Set(draft.map((r) => r.id));
+  const creates = [];
+  const updates = [];
+  for (const r of draft) {
+    if (r._new) { creates.push({ id: r.id, data: pick(r) }); continue; }
+    const b = baseById.get(r.id);
+    if (!b) continue;
+    const data = Object.fromEntries(FIELDS.filter((f) => !sameField(f, b[f], r[f])).map((f) => [f, r[f]]));
+    if (Object.keys(data).length) updates.push({ id: r.id, data });
+  }
+  const deletes = base.filter((r) => !draftIds.has(r.id)).map((r) => r.id);
+  return { creates, updates, deletes };
+}
+
 // ---- Storico ingredienti (foglio Storico_Ingredienti: id, nome, categoria, nota, supermercato) ----
 
 const HISTORY_FIELDS = ['nome', 'categoria', 'nota', 'supermercato'];

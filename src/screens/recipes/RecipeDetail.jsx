@@ -4,6 +4,7 @@ import {
   getRecipeWithIngredients, scaleIngredients, formatQuantity,
   splitSteps, parseStepPhotos, deleteRecipe,
 } from '../../lib/recipes.js';
+import { Loader } from '../../components/Loader.jsx';
 import { TypeBadge } from './RecipeList.jsx';
 
 export function RecipeDetail({ id, tipiPasto, onBack, onEdit, onDeleted }) {
@@ -11,6 +12,7 @@ export function RecipeDetail({ id, tipiPasto, onBack, onEdit, onDeleted }) {
   const [recipe, setRecipe] = useState(undefined); // undefined=loading, null=assente
   const [persone, setPersone] = useState(2);
   const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     getRecipeWithIngredients(source, id)
@@ -19,8 +21,9 @@ export function RecipeDetail({ id, tipiPasto, onBack, onEdit, onDeleted }) {
   }, [id]);
 
   async function remove() {
-    if (!confirm(`Eliminare "${recipe.titolo}"?`)) return;
-    try { await deleteRecipe(source, id); await onDeleted(); } catch (e) { setError(e.message); }
+    if (deleting || !confirm(`Eliminare "${recipe.titolo}"?`)) return;
+    setDeleting(true);
+    try { await deleteRecipe(source, id); await onDeleted(); } catch (e) { setError(e.message); setDeleting(false); }
   }
 
   if (recipe === undefined) return <p class="muted">Caricamento…</p>;
@@ -35,6 +38,7 @@ export function RecipeDetail({ id, tipiPasto, onBack, onEdit, onDeleted }) {
 
   return (
     <>
+      <Loader show={deleting} label="Eliminazione…" />
       <div class="rc-head">
         <button class="rc-btn" onClick={onBack}>← Ricette</button>
         <div class="rc-actions">

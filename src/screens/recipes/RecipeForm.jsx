@@ -3,6 +3,7 @@ import { useApp } from '../../context.jsx';
 import {
   UNITS, getRecipeWithIngredients, saveRecipe, parseRecipeText, splitSteps, parseStepPhotos,
 } from '../../lib/recipes.js';
+import { Loader } from '../../components/Loader.jsx';
 import { PhotoInput } from './PhotoInput.jsx';
 
 const emptyIng = () => ({ nome: '', quantita: '', unita: 'gr', nota: '' });
@@ -62,6 +63,7 @@ export function RecipeForm({ id, onCancel, onSaved }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (saving) return;
     if (!f.titolo.trim()) { setError('Il titolo è obbligatorio'); return; }
     setSaving(true); setError('');
     try {
@@ -76,6 +78,7 @@ export function RecipeForm({ id, onCancel, onSaved }) {
 
   return (
     <form class="rc-form" onSubmit={submit}>
+      <Loader show={saving} />
       <div class="rc-head">
         <h1>{id ? 'Modifica ricetta' : 'Nuova ricetta'}</h1>
       </div>

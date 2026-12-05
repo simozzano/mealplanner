@@ -142,3 +142,10 @@ input, select, textarea { color: inherit; }
   background: var(--surface); font-weight: 600; font-size: 1.05rem;
 }
 .person-list button:hover { border-color: var(--primary); }
+
+/* ---------- Loader (azioni in corso) ---------- */
+.loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(0,0,0,.35); cursor: progress; }
+.loader-box { display: flex; align-items: center; gap: .75rem; padding: .9rem 1.25rem; background: var(--surface); color: var(--text); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.loader-spin { width: 1.4rem; height: 1.4rem; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: loader-rot .8s linear infinite; }
+@keyframes loader-rot { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loader-spin { animation-duration: 2s; } }

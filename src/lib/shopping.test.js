@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, replaceOrigin, groupItems, searchPast, planHistory } from './shopping.js';
+import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, replaceOrigin, groupItems, searchPast, planHistory, addToDraft, diffRows } from './shopping.js';
 
 const settings = {
   categorie: [{ nome: 'Dispensa', emoji: '🫙' }, { nome: 'Bevande', emoji: '🥤' }],
@@ -147,5 +147,32 @@ describe('planHistory', () => {
       { nome: 'Sale', categoria: 'Altro', supermercato: 'Coop' },
     ].concat([{ nome: 'Farina', categoria: 'Altro' }]));
     expect(ops.map((o) => `${o.op}:${o.data.nome}`)).toEqual(['create:Funghi cardoncelli', 'create:Sale', 'update:Farina']);
+  });
+});
+
+describe('addToDraft / diffRows', () => {
+  const base = [{ id: 'a', nome: 'Farina', categoria: 'Dispensa', quantita: 500, unita: 'gr', nota: '', supermercato: '', acquistato: false, origine: '', contributi: '{"manuale":500}' }];
+  let n = 0;
+  const mk = () => `new-${++n}`;
+  it('nessuna differenza senza modifiche', () => {
+    expect(diffRows(base, base)).toEqual({ creates: [], updates: [], deletes: [] });
+  });
+  it('voce nuova = create; unione con esistente = update dei soli campi cambiati', () => {
+    let d = addToDraft(base, settings, { nome: 'Uova', quantita: 2, unita: 'num.' }, mk);
+    d = addToDraft(d, settings, { nome: 'farina', quantita: 1, unita: 'kg' }, mk);
+    const diff = diffRows(base, d);
+    expect(diff.creates).toHaveLength(1);
+    expect(diff.creates[0].data.nome).toBe('Uova');
+    expect(diff.updates).toHaveLength(1);
+    expect(diff.updates[0].data.quantita).toBe(1500);
+    expect(diff.updates[0].data.nome).toBeUndefined();
+  });
+  it('spunta ed eliminazione; una voce nuova eliminata non genera operazioni', () => {
+    let d = addToDraft(base, settings, { nome: 'Uova', quantita: 2, unita: 'num.' }, mk);
+    const newId = d.find((r) => r._new).id;
+    d = d.filter((r) => r.id !== newId);
+    expect(diffRows(base, d)).toEqual({ creates: [], updates: [], deletes: [] });
+    expect(diffRows(base, [{ ...base[0], acquistato: true }]).updates[0].data).toEqual({ acquistato: true });
+    expect(diffRows(base, []).deletes).toEqual(['a']);
   });
 });

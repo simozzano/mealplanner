@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context.jsx';
 import { applyOps } from '../api/dataSource.js';
+import { Loader } from '../components/Loader.jsx';
 import { ItemForm } from './shopping/ItemForm.jsx';
 import {
-  addIngredients, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey, planHistory, searchPast,
+  addToDraft, diffRows, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey, planHistory, searchPast,
 } from '../lib/shopping.js';
 import '../styles/shopping.css';
 
@@ -17,19 +18,20 @@ export function Shopping() {
   const [market, setMarket] = useState('');
   const [query, setQuery] = useState('');
   const [newItem, setNewItem] = useState({});
-  // Modifiche locali non ancora salvate: spunte (id -> bool) ed eliminazioni (id)
-  const [bought, setBought] = useState({});
-  const [removed, setRemoved] = useState([]);
+  // Copia di lavoro: tutte le modifiche (spunte, eliminazioni, aggiunte, modifiche) restano qui
+  // finché non si preme Salva. `base` è lo stato del foglio.
+  const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const lock = useRef(false); // blocca invii ripetuti prima che lo stato si aggiorni
+  const tmpN = useRef(0);
 
-  const reload = () => source.list('shopping').then(setBase).catch((e) => setError(e.message));
+  const load = () => source.list('shopping').then((r) => { setBase(r); setDraft(r); }).catch((e) => setError(e.message));
   const reloadHistory = () => source.list('history').then(setHistory).catch(() => {});
-  useEffect(() => { reload(); reloadHistory(); }, []);
+  useEffect(() => { load(); reloadHistory(); }, []);
 
-  const rows = useMemo(() => base && base
-    .filter((r) => !removed.includes(r.id))
-    .map((r) => (r.id in bought ? { ...r, acquistato: bought[r.id] } : r)), [base, bought, removed]);
-  const pendingCount = Object.keys(bought).length + removed.length;
+  const rows = draft;
+  const diff = useMemo(() => (base && draft ? diffRows(base, draft) : null), [base, draft]);
+  const pendingCount = diff ? diff.creates.length + diff.updates.length + diff.deletes.length : 0;
 
   useEffect(() => {
     if (!pendingCount) return undefined;
@@ -38,56 +40,46 @@ export function Shopping() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [pendingCount]);
 
-  const run = async (fn) => {
-    setError('');
-    try { await fn(); await reload(); } catch (e) { setError(e.message); }
-  };
-
-  const toggle = (r) => {
-    const orig = isBought(base.find((x) => x.id === r.id)?.acquistato);
-    const next = !isBought(r.acquistato);
-    setBought((b) => {
-      const { [r.id]: _, ...rest } = b;
-      return next === orig ? rest : { ...rest, [r.id]: next };
-    });
-  };
-  const remove = (r) => setRemoved((l) => [...l, r.id]);
-  const clearBought = () => setRemoved((l) => [...l, ...rows.filter((x) => isBought(x.acquistato)).map((x) => x.id)]);
-  const discard = () => { setBought({}); setRemoved([]); };
+  const patch = (id, fields) => setDraft((d) => d.map((r) => (r.id === id ? { ...r, ...fields } : r)));
+  const toggle = (r) => patch(r.id, { acquistato: !isBought(r.acquistato) });
+  const remove = (r) => setDraft((d) => d.filter((x) => x.id !== r.id));
+  const clearBought = () => setDraft((d) => d.filter((x) => !isBought(x.acquistato)));
+  const discard = () => setDraft(base);
 
   const commit = async () => {
+    if (lock.current) return;
+    lock.current = true;
     setSaving(true);
     setError('');
     try {
+      const removedRows = base.filter((r) => diff.deletes.includes(r.id));
+      const addedRows = draft.filter((r) => r._new);
       await applyOps(source, [
-        ...planHistory(history, base.filter((r) => removed.includes(r.id))),
-        ...Object.entries(bought).filter(([id]) => !removed.includes(id))
-          .map(([id, acquistato]) => ({ op: 'update', entity: 'shopping', id, data: { acquistato } })),
-        ...removed.map((id) => ({ op: 'delete', entity: 'shopping', id })),
+        ...planHistory(history, [...removedRows, ...addedRows]),
+        ...diff.updates.map((u) => ({ op: 'update', entity: 'shopping', id: u.id, data: u.data })),
+        ...diff.deletes.map((id) => ({ op: 'delete', entity: 'shopping', id })),
+        ...diff.creates.map((c) => ({ op: 'create', entity: 'shopping', data: c.data })),
       ]);
-      setBase(rows);
-      reloadHistory();
-      discard();
+      await Promise.all([load(), reloadHistory()]); // ricarica per avere gli id assegnati dal foglio
     } catch (e) {
       setError(e.message);
     } finally {
+      lock.current = false;
       setSaving(false);
     }
   };
 
-  const save = (data) => run(async () => {
+  // Aggiunta/modifica dalla modale: solo copia locale, nessuna scrittura sul foglio
+  const save = (data) => {
     if (editing) {
       const { id, ...rest } = planEdit(editing, data);
-      await source.update('shopping', editing.id, rest);
+      patch(editing.id, rest);
     } else {
-      await Promise.all([
-        addIngredients(source, settings, [data], ''),
-        applyOps(source, planHistory(history, [data])).then(reloadHistory),
-      ]);
+      setDraft((d) => addToDraft(d, settings, data, () => `new-${Date.now()}-${++tmpN.current}`));
     }
     setEditing(undefined);
     setNewItem({});
-  });
+  };
 
   if (!rows) return <section><h1>Lista della Spesa</h1><p class="muted">{error || 'Caricamento…'}</p></section>;
 
@@ -192,6 +184,7 @@ export function Shopping() {
       {editing !== undefined && (
         <ItemForm item={editing} initial={newItem} rows={rows} settings={settings} onSave={save} onCancel={() => { setEditing(undefined); setNewItem({}); }} />
       )}
+      <Loader show={saving} />
     </section>
   );
 }

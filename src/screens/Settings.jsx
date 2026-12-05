@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'preact/hooks';
 import { useApp } from '../context.jsx';
+import { Loader } from '../components/Loader.jsx';
 import { applyTheme, normalizeTheme } from '../theme.js';
 import '../styles/settings.css';
 
@@ -23,6 +24,7 @@ export function Settings() {
   const pick = (t) => { setDraft(t); applyTheme(t); };
   const cancel = () => pick(saved);
   const save = async () => {
+    if (busy) return;
     setBusy(true);
     setError('');
     try { await saveTheme(draft); } catch (e) { setError(e.message || 'Errore'); } finally { setBusy(false); }
@@ -56,6 +58,7 @@ export function Settings() {
           <button class="st-switch" onClick={switchPerson}>Cambia utente</button>
         </>
       )}
+      <Loader show={busy} />
     </section>
   );
 }

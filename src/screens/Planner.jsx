@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo, useCallback } from 'preact/hooks';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks';
 import { useApp } from '../context.jsx';
 import { getRecipeList } from '../lib/recipes.js';
 import {
   MEALS, VIEWS, periodDays, shiftPeriod, parseISO, toISO, groupBySlot, datesWithMeals, datesSkipped, setSkipped,
   addMeal, updateMeal, removeMeal,
 } from '../lib/planner.js';
+import { Loader } from '../components/Loader.jsx';
 import { MealDialog } from './planner/MealDialog.jsx';
 import { MealWizard } from './planner/MealWizard.jsx';
 import '../styles/planner.css';
@@ -21,6 +22,7 @@ export function Planner() {
   const [recipes, setRecipes] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   // null | {type:'day', iso} | {type:'wizard', preset} | {type:'edit', entry, iso}
   const [ui, setUi] = useState(null);
 
@@ -46,6 +48,8 @@ export function Planner() {
   }, [source, reloadRows]);
 
   async function run(fn, next = null) {
+    if (busyRef.current) return false;
+    busyRef.current = true;
     setBusy(true);
     setError('');
     try {
@@ -57,6 +61,7 @@ export function Planner() {
       setError(e.message || 'Errore');
       return false;
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -184,6 +189,7 @@ export function Planner() {
           onClose={() => setUi({ type: 'day', iso: ui.iso })}
         />
       )}
+      <Loader show={busy} />
     </section>
   );
 }
