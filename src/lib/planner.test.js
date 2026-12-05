@@ -14,6 +14,7 @@ vi.mock('./shopping.js', () => ({
 
 import { startOfWeek, weekDays, shiftWeek, toISO, parseISO, groupBySlot, addMeal, updateMeal, removeMeal } from './planner.js';
 import { addIngredients, removeByOrigin, replaceOrigin } from './shopping.js';
+import { getRecipeWithIngredients } from './recipes.js';
 
 describe('settimana', () => {
   it('lunedì come inizio (domenica -> lunedì precedente)', () => {
@@ -46,6 +47,13 @@ describe('add/update/remove', () => {
       update: vi.fn(async (_e, id, d) => ({ id, ...d })),
       delete: vi.fn(async () => {}),
     };
+  });
+
+  it('addMeal usa solo gli ingredienti scelti, senza rileggere la ricetta', async () => {
+    const scelti = [{ nome: 'Riso', quantita: 50, unita: 'gr', nota: '' }];
+    await addMeal(source, {}, { data: '2026-11-02', pasto: 'cena', ricettaId: 'r1', persone: 2, ingredienti: scelti });
+    expect(addIngredients.mock.calls[0][2]).toEqual(scelti);
+    expect(getRecipeWithIngredients).not.toHaveBeenCalled();
   });
 
   it('addMeal salva la riga e aggiunge ingredienti scalati', async () => {

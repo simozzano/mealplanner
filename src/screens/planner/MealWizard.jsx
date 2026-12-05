@@ -18,6 +18,7 @@ export function MealWizard({ source, settings, recipes, preset, busy, onConfirm,
   const [iso, setIso] = useState(preset.iso || toISO(new Date()));
   const [pasto, setPasto] = useState(preset.pasto || 'pranzo');
   const known = Boolean(preset.iso && preset.pasto);
+  const [skip, setSkip] = useState(new Set()); // indici degli ingredienti NON aggiunti alla spesa
 
   useEffect(() => { getIngredientIndex(source).then(setIndex).catch(() => {}); }, [source]);
 
@@ -28,10 +29,16 @@ export function MealWizard({ source, settings, recipes, preset, busy, onConfirm,
 
   const open = async (id) => {
     setRecipe(await getRecipeWithIngredients(source, id));
+    setSkip(new Set());
     setStep('detail');
   };
-  const confirm = () => onConfirm({ iso, pasto, ricettaId: recipe.id, persone });
   const scaled = recipe ? scaleIngredients(recipe.ingredienti, Number(recipe.porzioni) || 1, persone) : [];
+  const confirm = () => onConfirm({
+    iso, pasto, ricettaId: recipe.id, persone, ingredienti: scaled.filter((_, n) => !skip.has(n)),
+  });
+  const toggle = (n) => setSkip((s) => { const t = new Set(s); if (!t.delete(n)) t.add(n); return t; });
+  const allOn = skip.size === 0;
+  const setAll = (on) => setSkip(on ? new Set() : new Set(scaled.map((_, n) => n)));
   const tipo = recipe && settings.tipiPasto.find((t) => t.nome === recipe.tipo);
 
   return (
@@ -77,9 +84,18 @@ export function MealWizard({ source, settings, recipes, preset, busy, onConfirm,
               <strong>{persone}</strong>
               <button onClick={() => setPersone(persone + 1)} aria-label="Più persone">+</button>
             </div>
-            <ul class="pl-ing">
+            <div class="pl-sub pl-ing-head">
+              <span>Aggiungi alla spesa ({scaled.length - skip.size}/{scaled.length})</span>
+              <button class="pl-link" onClick={() => setAll(!allOn)}>{allOn ? 'Deseleziona tutti' : 'Seleziona tutti'}</button>
+            </div>
+            <ul class="pl-ing-pick">
               {scaled.map((i, n) => (
-                <li key={n}>{formatQuantity(i.quantita, i.unita)} {i.nome}{i.nota ? ` (${i.nota})` : ''}</li>
+                <li key={n}>
+                  <label>
+                    <input type="checkbox" checked={!skip.has(n)} onChange={() => toggle(n)} />
+                    <span>{formatQuantity(i.quantita, i.unita)} {i.nome}{i.nota ? ` (${i.nota})` : ''}</span>
+                  </label>
+                </li>
               ))}
             </ul>
             <ol class="pl-steps">

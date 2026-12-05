@@ -3,6 +3,8 @@ import { useApp } from '../context.jsx';
 import { applyOps } from '../api/dataSource.js';
 import { Loader } from '../components/Loader.jsx';
 import { ItemForm } from './shopping/ItemForm.jsx';
+import { ItemInfo } from './shopping/ItemInfo.jsx';
+import { getRecipeList } from '../lib/recipes.js';
 import {
   addToDraft, diffRows, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey, planHistory, searchPast,
 } from '../lib/shopping.js';
@@ -24,6 +26,24 @@ export function Shopping() {
   const [saving, setSaving] = useState(false);
   const lock = useRef(false); // blocca invii ripetuti prima che lo stato si aggiorni
   const tmpN = useRef(0);
+  const [info, setInfo] = useState(null); // { item, planner|null }
+  const recipesRef = useRef(null);
+
+  // Planner e ricette si caricano solo quando serve (pulsante i)
+  const openInfo = async (item) => {
+    setInfo({ item, planner: null, recipes: recipesRef.current });
+    try {
+      const [planner, recipes] = await Promise.all([
+        source.list('planner'),
+        recipesRef.current || getRecipeList(source),
+      ]);
+      recipesRef.current = recipes;
+      setInfo((i) => (i && i.item === item ? { item, planner, recipes } : i));
+    } catch (e) {
+      setInfo(null);
+      setError(e.message);
+    }
+  };
 
   const load = () => source.list('shopping').then((r) => { setBase(r); setDraft(r); }).catch((e) => setError(e.message));
   const reloadHistory = () => source.list('history').then(setHistory).catch(() => {});
@@ -174,6 +194,7 @@ export function Shopping() {
                     </div>
                   </button>
                   <span class="sp-qty">{formatQty(r.quantita, r.unita)}</span>
+                  <button class="sp-info" onClick={() => openInfo(r)} aria-label="Da quali pasti proviene" title="Da quali pasti proviene">i</button>
                   <button class="sp-del" onClick={() => remove(r)} aria-label="Elimina">🗑</button>
                 </li>
               );
@@ -184,6 +205,7 @@ export function Shopping() {
       {editing !== undefined && (
         <ItemForm item={editing} initial={newItem} rows={rows} settings={settings} onSave={save} onCancel={() => { setEditing(undefined); setNewItem({}); }} />
       )}
+      {info && <ItemInfo item={info.item} planner={info.planner} recipes={info.recipes} onClose={() => setInfo(null)} />}
       <Loader show={saving} />
     </section>
   );

@@ -116,18 +116,20 @@ async function scaledIngredients(source, recipeId, persone) {
   return scaleIngredients(recipe.ingredienti || [], Number(recipe.porzioni) || 1, persone);
 }
 
-export async function addMeal(source, settings, { data, pasto, ricettaId, persone = DEFAULT_PERSONS }) {
-  const scaled = await scaledIngredients(source, ricettaId, persone); // fallisce prima di scrivere
+/** `ingredienti` (già scalati) = quelli scelti per la spesa; se omesso si usano tutti quelli della ricetta. */
+export async function addMeal(source, settings, { data, pasto, ricettaId, persone = DEFAULT_PERSONS, ingredienti }) {
+  const scaled = ingredienti || await scaledIngredients(source, ricettaId, persone); // fallisce prima di scrivere
   const row = await source.create('planner', { data, pasto, ricettaId, persone });
   await addIngredients(source, settings, scaled, originOf(row.id));
   return row;
 }
 
-export async function updateMeal(source, settings, id, { ricettaId, persone }) {
+/** `keepSelection`: ricetta invariata, si riaggiungono solo gli ingredienti già presenti in spesa. */
+export async function updateMeal(source, settings, id, { ricettaId, persone, keepSelection = false }) {
   const scaled = await scaledIngredients(source, ricettaId, persone);
   const [row] = await Promise.all([
     source.update('planner', id, { ricettaId, persone }),
-    replaceOrigin(source, settings, originOf(id), scaled),
+    replaceOrigin(source, settings, originOf(id), scaled, { restrictToExisting: keepSelection }),
   ]);
   return row;
 }

@@ -345,10 +345,16 @@ export async function removeByOrigin(source, origine) {
 
 /**
  * Sostituisce i contributi di `origine` con `ingredienti` (rimozione + aggiunta) con una sola
- * lettura e una sola scrittura batch.
+ * lettura e una sola scrittura batch. Con `restrictToExisting` riaggiunge solo gli ingredienti
+ * che contribuivano già a `origine`.
  */
-export async function replaceOrigin(source, settings, origine, ingredienti) {
+export async function replaceOrigin(source, settings, origine, ingredienti, { restrictToExisting = false } = {}) {
   const rows = await source.list('shopping');
+  if (restrictToExisting) {
+    // mantiene la scelta fatta in precedenza: solo gli ingredienti che già contribuivano a questo pasto
+    const present = new Set(rows.filter((r) => origine in parseContributi(r)).map((r) => nameKey(r.nome)));
+    ingredienti = ingredienti.filter((i) => present.has(nameKey(i.nome)));
+  }
   const rem = planRemove(rows, origine);
   const gone = new Set(rem.deletes);
   const patched = new Map(rem.updates.map((u) => [u.id, u.row]));

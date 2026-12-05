@@ -115,6 +115,18 @@ describe('replaceOrigin', () => {
   });
 });
 
+describe('replaceOrigin con restrictToExisting', () => {
+  it('riaggiunge solo gli ingredienti che già contribuivano', async () => {
+    const src = fakeSource();
+    await addIngredients(src, settings, [{ nome: 'Farina', quantita: 500, unita: 'gr' }], 'planner:1');
+    await replaceOrigin(src, settings, 'planner:1', [
+      { nome: 'Farina', quantita: 800, unita: 'gr' }, { nome: 'Uova', quantita: 2, unita: 'num.' },
+    ], { restrictToExisting: true });
+    expect(src.rows().map((r) => r.nome)).toEqual(['Farina']);
+    expect(src.rows()[0].quantita).toBe(800);
+  });
+});
+
 describe('planEdit / groupItems', () => {
   it('la quantità modificata diventa parte manuale', () => {
     const row = { nome: 'Farina', quantita: 500, unita: 'gr', contributi: '{"p":500}' };

@@ -69,3 +69,9 @@
 .pl-bar.skip { background: #FF8C69; }
 .pl-skip { display: flex; align-items: center; gap: .6rem; font-size: 1rem; }
 .pl-skip input { width: 1.3rem; height: 1.3rem; accent-color: #FF8C69; }
+
+.pl-ing-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.pl-link { background: none; border: 0; padding: .25rem; color: var(--primary); font-size: .85rem; text-transform: none; letter-spacing: 0; }
+.pl-ing-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .15rem; font-size: .95rem; }
+.pl-ing-pick label { display: flex; align-items: center; gap: .6rem; padding: .35rem .2rem; cursor: pointer; }
+.pl-ing-pick input { width: 1.2rem; height: 1.2rem; flex: none; accent-color: var(--primary); }

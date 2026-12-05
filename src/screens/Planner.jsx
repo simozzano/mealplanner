@@ -66,10 +66,12 @@ export function Planner() {
     }
   }
 
-  const onWizardConfirm = ({ iso, pasto, ricettaId, persone }) =>
-    run(() => addMeal(source, settings, { data: iso, pasto, ricettaId, persone }));
+  const onWizardConfirm = ({ iso, pasto, ricettaId, persone, ingredienti }) =>
+    run(() => addMeal(source, settings, { data: iso, pasto, ricettaId, persone, ingredienti }));
   const onEditSave = ({ ricettaId, persone }) =>
-    run(() => updateMeal(source, settings, ui.entry.id, { ricettaId, persone }), { type: 'day', iso: ui.iso });
+    run(() => updateMeal(source, settings, ui.entry.id, {
+      ricettaId, persone, keepSelection: String(ricettaId) === String(ui.entry.ricettaId),
+    }), { type: 'day', iso: ui.iso });
   // "Salta la giornata" è una bozza locale finché non si preme Salva
   const [skipDraft, setSkipDraft] = useState(null); // { iso, value } | null
   const closeDay = () => { setSkipDraft(null); setUi(null); };
