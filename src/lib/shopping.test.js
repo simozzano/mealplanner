@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, replaceOrigin, groupItems, searchPast } from './shopping.js';
+import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, replaceOrigin, groupItems, searchPast, planHistory } from './shopping.js';
 
 const settings = {
   categorie: [{ nome: 'Dispensa', emoji: '🫙' }, { nome: 'Bevande', emoji: '🥤' }],
@@ -134,5 +134,18 @@ describe('searchPast', () => {
     expect(r.map((x) => x.nome)).toEqual(['Funghi cardoncelli']);
     expect(searchPast('farin', settings, hist, []).map((x) => x.nome)).toEqual(['Farina']);
     expect(searchPast('cardon', settings, hist, ['funghi Cardoncelli'])).toHaveLength(0);
+  });
+});
+
+describe('planHistory', () => {
+  it('crea i nuovi, aggiorna i cambiati, ignora gli identici', () => {
+    const hist = [{ id: 'h1', nome: 'Farina', categoria: 'Dispensa', nota: '', supermercato: '' }];
+    const ops = planHistory(hist, [
+      { nome: 'farina', categoria: 'Dispensa' },
+      { nome: 'Funghi cardoncelli', categoria: 'Verdura', nota: 'freschi' },
+      { nome: 'Funghi Cardoncelli', categoria: 'Verdura', nota: 'freschi' },
+      { nome: 'Sale', categoria: 'Altro', supermercato: 'Coop' },
+    ].concat([{ nome: 'Farina', categoria: 'Altro' }]));
+    expect(ops.map((o) => `${o.op}:${o.data.nome}`)).toEqual(['create:Funghi cardoncelli', 'create:Sale', 'update:Farina']);
   });
 });

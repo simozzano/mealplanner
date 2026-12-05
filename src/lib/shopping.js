@@ -228,29 +228,31 @@ export function planEdit(row, patch) {
 
 // ---- API con I/O (contratto condiviso) ----
 
-// ---- Storico ingredienti (per la ricerca di voci usate in passato) ----
+// ---- Storico ingredienti (foglio Storico_Ingredienti: id, nome, categoria, nota, supermercato) ----
 
-const HISTORY_KEY = 'mp_shop_history';
-const HISTORY_MAX = 500;
+const HISTORY_FIELDS = ['nome', 'categoria', 'nota', 'supermercato'];
 
-export function loadHistory() {
-  try {
-    const h = JSON.parse(localStorage.getItem(HISTORY_KEY));
-    return Array.isArray(h) ? h : [];
-  } catch { return []; }
-}
-
-/** Memorizza (o aggiorna) gli ingredienti passati; i più recenti vengono per primi. */
-export function rememberItems(items) {
-  try {
-    const add = items.filter((i) => nameKey(i.nome)).map((i) => ({
-      nome: String(i.nome).trim(), categoria: i.categoria || '', unita: normalizeUnit(i.unita),
-    }));
-    if (!add.length) return;
-    const keys = new Set(add.map((i) => nameKey(i.nome)));
-    const rest = loadHistory().filter((h) => !keys.has(nameKey(h.nome)));
-    localStorage.setItem(HISTORY_KEY, JSON.stringify([...add, ...rest].slice(0, HISTORY_MAX)));
-  } catch { /* storage non disponibile */ }
+/**
+ * Pianifica (puro) la memorizzazione di `items` nello storico: crea i nomi nuovi
+ * e aggiorna quelli esistenti se categoria/nota/supermercato sono cambiati.
+ */
+export function planHistory(history, items) {
+  const byName = new Map(history.map((h) => [nameKey(h.nome), h]));
+  const ops = [];
+  for (const it of items) {
+    const k = nameKey(it.nome);
+    if (!k) continue;
+    const data = Object.fromEntries(HISTORY_FIELDS.map((f) => [f, String(it[f] ?? '').trim()]));
+    const cur = byName.get(k);
+    if (!cur) {
+      ops.push({ op: 'create', entity: 'history', data });
+      byName.set(k, { ...data, id: null });
+    } else if (cur.id != null && HISTORY_FIELDS.some((f) => f !== 'nome' && String(cur[f] ?? '') !== data[f])) {
+      ops.push({ op: 'update', entity: 'history', id: cur.id, data });
+      byName.set(k, { ...cur, ...data });
+    }
+  }
+  return ops;
 }
 
 /**
@@ -264,7 +266,7 @@ export function searchPast(q, settings, history, excludeNames = [], limit = 6) {
   const out = [];
   const pool = [
     ...history,
-    ...(settings?.ingredienti || []).map((i) => ({ nome: i.nome, categoria: i.categoria, unita: '' })),
+    ...(settings?.ingredienti || []).map((i) => ({ nome: i.nome, categoria: i.categoria, })),
   ];
   for (const h of pool) {
     const n = nameKey(h.nome);

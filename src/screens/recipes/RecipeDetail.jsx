@@ -44,6 +44,11 @@ export function RecipeDetail({ id, tipiPasto, onBack, onEdit, onDeleted }) {
       </div>
       {recipe.foto && <img class="rc-cover" src={recipe.foto} alt="" />}
       <h1 class="rc-title">{recipe.titolo}</h1>
+      {recipe.fonte && (
+        <p class="muted rc-source">
+          Fonte: {isUrl ? <a href={recipe.fonte} target="_blank" rel="noopener noreferrer">{recipe.fonte}</a> : recipe.fonte}
+        </p>
+      )}
       <TypeBadge tipo={recipe.tipo} tipiPasto={tipiPasto} />
       {error && <p class="error">{error}</p>}
 
@@ -77,12 +82,6 @@ export function RecipeDetail({ id, tipiPasto, onBack, onEdit, onDeleted }) {
         ))}
         {!steps.length && <li class="muted">Nessun procedimento.</li>}
       </ol>
-
-      {recipe.fonte && (
-        <p class="muted rc-source">
-          Fonte: {isUrl ? <a href={recipe.fonte} target="_blank" rel="noopener noreferrer">{recipe.fonte}</a> : recipe.fonte}
-        </p>
-      )}
     </>
   );
 }

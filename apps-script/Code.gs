@@ -21,7 +21,8 @@ var ENTITIES = {
   recipes: 'Ricette',
   recipeIngredients: 'Ingredienti_Ricetta',
   shopping: 'Spesa',
-  planner: 'Planner'
+  planner: 'Planner',
+  history: 'Storico_Ingredienti'
 };
 
 function doPost(e) {

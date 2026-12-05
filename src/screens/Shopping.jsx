@@ -3,13 +3,14 @@ import { useApp } from '../context.jsx';
 import { applyOps } from '../api/dataSource.js';
 import { ItemForm } from './shopping/ItemForm.jsx';
 import {
-  addIngredients, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey, loadHistory, rememberItems, searchPast,
+  addIngredients, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey, planHistory, searchPast,
 } from '../lib/shopping.js';
 import '../styles/shopping.css';
 
 export function Shopping() {
   const { source, settings } = useApp();
   const [base, setBase] = useState(null);
+  const [history, setHistory] = useState([]);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(undefined); // undefined chiuso, null nuova, oggetto = modifica
   const [groupBy, setGroupBy] = useState('categoria');
@@ -22,7 +23,8 @@ export function Shopping() {
   const [saving, setSaving] = useState(false);
 
   const reload = () => source.list('shopping').then(setBase).catch((e) => setError(e.message));
-  useEffect(() => { reload(); }, []);
+  const reloadHistory = () => source.list('history').then(setHistory).catch(() => {});
+  useEffect(() => { reload(); reloadHistory(); }, []);
 
   const rows = useMemo(() => base && base
     .filter((r) => !removed.includes(r.id))
@@ -58,12 +60,13 @@ export function Shopping() {
     setError('');
     try {
       await applyOps(source, [
+        ...planHistory(history, base.filter((r) => removed.includes(r.id))),
         ...Object.entries(bought).filter(([id]) => !removed.includes(id))
           .map(([id, acquistato]) => ({ op: 'update', entity: 'shopping', id, data: { acquistato } })),
         ...removed.map((id) => ({ op: 'delete', entity: 'shopping', id })),
       ]);
-      rememberItems(base.filter((r) => removed.includes(r.id)));
       setBase(rows);
+      reloadHistory();
       discard();
     } catch (e) {
       setError(e.message);
@@ -77,8 +80,10 @@ export function Shopping() {
       const { id, ...rest } = planEdit(editing, data);
       await source.update('shopping', editing.id, rest);
     } else {
-      await addIngredients(source, settings, [data], '');
-      rememberItems([data]);
+      await Promise.all([
+        addIngredients(source, settings, [data], ''),
+        applyOps(source, planHistory(history, [data])).then(reloadHistory),
+      ]);
     }
     setEditing(undefined);
     setNewItem({});
@@ -92,7 +97,7 @@ export function Shopping() {
   const boughtCount = rows.filter((r) => isBought(r.acquistato)).length;
   const q = nameKey(query);
   const matches = q ? rows.filter((r) => nameKey(r.nome).includes(q)).slice(0, 6) : [];
-  const past = searchPast(query, settings, loadHistory(), rows.map((r) => r.nome), 8 - matches.length);
+  const past = searchPast(query, settings, history, rows.map((r) => r.nome), 8 - matches.length);
   const catEmoji = (k) => settings.categorie.find((c) => c.nome === k)?.emoji || '';
 
   return (

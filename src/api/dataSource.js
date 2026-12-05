@@ -25,6 +25,7 @@ export const ENTITIES = {
   recipeIngredients: 'Ingredienti_Ricetta',
   shopping: 'Spesa',
   planner: 'Planner',
+  history: 'Storico_Ingredienti',
 };
 
 export function sheetOf(entity) {

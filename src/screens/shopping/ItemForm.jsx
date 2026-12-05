@@ -7,8 +7,8 @@ export function ItemForm({ item, initial = {}, rows, settings, onSave, onCancel 
   const [categoria, setCategoria] = useState(item?.categoria || (item ? '' : initial.categoria || lookupCategoria(initial.nome, settings, rows)));
   const [quantita, setQuantita] = useState(item ? String(item.quantita) : '1');
   const [unita, setUnita] = useState(item ? normalizeUnit(item.unita) : initial.unita || 'num.');
-  const [nota, setNota] = useState(item?.nota || '');
-  const [supermercato, setSupermercato] = useState(item?.supermercato || '');
+  const [nota, setNota] = useState(item?.nota || initial.nota || '');
+  const [supermercato, setSupermercato] = useState(item?.supermercato || initial.supermercato || '');
   const [catTouched, setCatTouched] = useState(!!item);
 
   const known = lookupCategoria(nome, settings, rows);
