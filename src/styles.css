@@ -33,7 +33,7 @@ button { font: inherit; cursor: pointer; }
 /* ---------- Layout mobile-first: tab bar in basso ---------- */
 .layout { min-height: 100vh; min-height: 100dvh; }
 .content {
-  padding: calc(1rem + var(--sat)) calc(1rem + var(--sar)) calc(var(--tabbar-h) + var(--sab) + 1rem) calc(1rem + var(--sal));
+  padding: calc(2.75rem + var(--sat)) calc(1rem + var(--sar)) calc(var(--tabbar-h) + var(--sab) + 1rem) calc(1rem + var(--sal));
   max-width: 900px;
   margin: 0 auto;
 }

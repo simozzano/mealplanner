@@ -15,7 +15,7 @@ const fmtLong = (iso) => parseISO(iso).toLocaleDateString('it-IT', { weekday: 'l
 
 export function Planner() {
   const { source, settings } = useApp();
-  const [view, setView] = useState('settimana');
+  const [view, setView] = useState('quindicina');
   const [anchor, setAnchor] = useState(() => new Date());
   const [rows, setRows] = useState([]);
   const [recipes, setRecipes] = useState([]);
@@ -31,17 +31,19 @@ export function Planner() {
   const slots = useMemo(() => groupBySlot(rows), [rows]);
   const recipeById = useMemo(() => Object.fromEntries(recipes.map((r) => [String(r.id), r])), [recipes]);
 
-  const reload = useCallback(async () => {
+  const reloadRows = useCallback(async () => {
     try {
-      const [p, r] = await Promise.all([source.list('planner'), getRecipeList(source)]);
-      setRows(p);
-      setRecipes(r);
+      setRows(await source.list('planner'));
     } catch (e) {
       setError(e.message);
     }
   }, [source]);
 
-  useEffect(() => { reload(); }, [reload]);
+  // Le ricette cambiano solo dalla sezione Ricette: si caricano una volta sola
+  useEffect(() => {
+    reloadRows();
+    getRecipeList(source).then(setRecipes).catch((e) => setError(e.message));
+  }, [source, reloadRows]);
 
   async function run(fn, next = null) {
     setBusy(true);
@@ -49,9 +51,11 @@ export function Planner() {
     try {
       await fn();
       setUi(next);
-      await reload();
+      await reloadRows();
+      return true;
     } catch (e) {
       setError(e.message || 'Errore');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -61,7 +65,15 @@ export function Planner() {
     run(() => addMeal(source, settings, { data: iso, pasto, ricettaId, persone }));
   const onEditSave = ({ ricettaId, persone }) =>
     run(() => updateMeal(source, settings, ui.entry.id, { ricettaId, persone }), { type: 'day', iso: ui.iso });
-  const onSkip = (iso, value) => run(() => setSkipped(source, rows, iso, value), { type: 'day', iso });
+  // "Salta la giornata" è una bozza locale finché non si preme Salva
+  const [skipDraft, setSkipDraft] = useState(null); // { iso, value } | null
+  const closeDay = () => { setSkipDraft(null); setUi(null); };
+  const onSkipSave = () => run(
+    () => setSkipped(source, rows, skipDraft.iso, skipDraft.value),
+    { type: 'day', iso: skipDraft.iso },
+  ).then((ok) => ok && setSkipDraft(null));
+  const draftOn = (iso) => (skipDraft?.iso === iso ? skipDraft.value : skipped.has(iso));
+  const skipDirty = (iso) => skipDraft?.iso === iso && skipDraft.value !== skipped.has(iso);
   const onEditDelete = () => run(() => removeMeal(source, ui.entry.id), { type: 'day', iso: ui.iso });
 
   const label = view === 'mese'
@@ -108,12 +120,12 @@ export function Planner() {
       </div>
 
       {ui?.type === 'day' && (
-        <div class="pl-overlay" onClick={(e) => e.target === e.currentTarget && setUi(null)}>
+        <div class="pl-overlay" onClick={(e) => e.target === e.currentTarget && closeDay()}>
           <div class="pl-dialog" role="dialog" aria-modal="true">
             <h2>{fmtLong(ui.iso)}</h2>
             <label class="pl-skip">
-              <input type="checkbox" checked={skipped.has(ui.iso)} disabled={busy}
-                onChange={(e) => onSkip(ui.iso, e.currentTarget.checked)} />
+              <input type="checkbox" checked={draftOn(ui.iso)} disabled={busy}
+                onChange={(e) => setSkipDraft({ iso: ui.iso, value: e.currentTarget.checked })} />
               Salta la giornata
             </label>
             {dayEntries(ui.iso).length === 0 && <p class="muted">Nessun pasto pianificato.</p>}
@@ -141,7 +153,10 @@ export function Planner() {
                 </button>
               ))}
             </div>
-            <div class="pl-actions"><button onClick={() => setUi(null)}>Chiudi</button></div>
+            <div class="pl-actions">
+              <button onClick={closeDay} disabled={busy}>{skipDirty(ui.iso) ? 'Annulla' : 'Chiudi'}</button>
+              {skipDirty(ui.iso) && <button class="primary" disabled={busy} onClick={onSkipSave}>Salva</button>}
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { GAS_URL } from '../config.js';
+import { applyOpsSequential } from './dataSource.js';
 
 /**
  * DataSource verso Google Apps Script.
@@ -26,14 +27,24 @@ export function createGasSource(token) {
     return json.data;
   }
 
-  return {
+  const source = {
     name: 'gas',
     list: (entity) => call('list', { entity }),
     create: (entity, data) => call('create', { entity, data }),
     update: (entity, id, data) => call('update', { entity, id, data }),
     delete: (entity, id) => call('delete', { entity, id }).then(() => undefined),
+    // Se lo script non è stato ridistribuito con l'azione `batch`, ripiega sulle chiamate singole.
+    batch: async (ops) => {
+      try {
+        return await call('batch', { ops });
+      } catch (e) {
+        if (!/Azione sconosciuta/.test(e.message)) throw e;
+        return applyOpsSequential(source, ops);
+      }
+    },
     loadSettings: () => call('getSettings'),
     /** Carica un dataURL su Drive e restituisce l'URL pubblico (sezione Ricette). */
     uploadPhoto: (dataUrl) => call('uploadPhoto', { dataUrl }),
   };
+  return source;
 }

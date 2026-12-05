@@ -9,10 +9,11 @@ vi.mock('./recipes.js', () => ({
 vi.mock('./shopping.js', () => ({
   addIngredients: vi.fn(async () => {}),
   removeByOrigin: vi.fn(async () => {}),
+  replaceOrigin: vi.fn(async () => {}),
 }));
 
 import { startOfWeek, weekDays, shiftWeek, toISO, parseISO, groupBySlot, addMeal, updateMeal, removeMeal } from './planner.js';
-import { addIngredients, removeByOrigin } from './shopping.js';
+import { addIngredients, removeByOrigin, replaceOrigin } from './shopping.js';
 
 describe('settimana', () => {
   it('lunedì come inizio (domenica -> lunedì precedente)', () => {
@@ -55,12 +56,14 @@ describe('add/update/remove', () => {
     expect(args[3]).toBe('planner:p1');
   });
 
-  it('updateMeal rimuove i contributi precedenti e riaggiunge', async () => {
+  it('updateMeal sostituisce i contributi precedenti in un\'unica operazione', async () => {
     await updateMeal(source, {}, 'p1', { ricettaId: 'r2', persone: 2 });
-    expect(removeByOrigin).toHaveBeenCalledWith(source, 'planner:p1');
     expect(source.update).toHaveBeenCalledWith('planner', 'p1', { ricettaId: 'r2', persone: 2 });
-    expect(addIngredients).toHaveBeenCalledTimes(1);
-    expect(removeByOrigin.mock.invocationCallOrder[0]).toBeLessThan(addIngredients.mock.invocationCallOrder[0]);
+    expect(replaceOrigin).toHaveBeenCalledTimes(1);
+    expect(replaceOrigin.mock.calls[0][2]).toBe('planner:p1');
+    expect(replaceOrigin.mock.calls[0][3][0].quantita).toBe(100);
+    expect(addIngredients).not.toHaveBeenCalled();
+    expect(removeByOrigin).not.toHaveBeenCalled();
   });
 
   it('removeMeal rimuove contributi e riga', async () => {

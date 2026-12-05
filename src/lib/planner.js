@@ -1,5 +1,6 @@
 import { getRecipeWithIngredients, scaleIngredients } from './recipes.js';
-import { addIngredients, removeByOrigin } from './shopping.js';
+import { applyOps } from '../api/dataSource.js';
+import { addIngredients, removeByOrigin, replaceOrigin } from './shopping.js';
 
 export const MEALS = [
   { key: 'colazione', label: 'Colazione' },
@@ -88,7 +89,7 @@ export const datesSkipped = (rows) => new Set(rows.filter((r) => r.pasto === SKI
 export async function setSkipped(source, rows, iso, skipped) {
   const marks = rows.filter((r) => r.pasto === SKIP && rowDate(r) === iso);
   if (skipped && !marks.length) await source.create('planner', { data: iso, pasto: SKIP, ricettaId: '', persone: '' });
-  if (!skipped) for (const m of marks) await source.delete('planner', m.id);
+  if (!skipped) await applyOps(source, marks.map((m) => ({ op: 'delete', entity: 'planner', id: m.id })));
 }
 
 export const originOf =(plannerId) => `planner:${plannerId}`;
@@ -109,27 +110,28 @@ export function groupBySlot(rows) {
   return map;
 }
 
-async function pushIngredients(source, settings, recipeId, persone, plannerId) {
+async function scaledIngredients(source, recipeId, persone) {
   const recipe = await getRecipeWithIngredients(source, recipeId);
   if (!recipe) throw new Error('Ricetta non trovata');
-  const scaled = scaleIngredients(recipe.ingredienti || [], Number(recipe.porzioni) || 1, persone);
-  await addIngredients(source, settings, scaled, originOf(plannerId));
+  return scaleIngredients(recipe.ingredienti || [], Number(recipe.porzioni) || 1, persone);
 }
 
 export async function addMeal(source, settings, { data, pasto, ricettaId, persone = DEFAULT_PERSONS }) {
+  const scaled = await scaledIngredients(source, ricettaId, persone); // fallisce prima di scrivere
   const row = await source.create('planner', { data, pasto, ricettaId, persone });
-  await pushIngredients(source, settings, ricettaId, persone, row.id);
+  await addIngredients(source, settings, scaled, originOf(row.id));
   return row;
 }
 
 export async function updateMeal(source, settings, id, { ricettaId, persone }) {
-  await removeByOrigin(source, originOf(id));
-  const row = await source.update('planner', id, { ricettaId, persone });
-  await pushIngredients(source, settings, ricettaId, persone, id);
+  const scaled = await scaledIngredients(source, ricettaId, persone);
+  const [row] = await Promise.all([
+    source.update('planner', id, { ricettaId, persone }),
+    replaceOrigin(source, settings, originOf(id), scaled),
+  ]);
   return row;
 }
 
 export async function removeMeal(source, id) {
-  await removeByOrigin(source, originOf(id));
-  await source.delete('planner', id);
+  await Promise.all([removeByOrigin(source, originOf(id)), source.delete('planner', id)]);
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, groupItems } from './shopping.js';
+import { convert, formatQty, planAdd, planRemove, planEdit, addIngredients, removeByOrigin, replaceOrigin, groupItems } from './shopping.js';
 
 const settings = {
   categorie: [{ nome: 'Dispensa', emoji: '🫙' }, { nome: 'Bevande', emoji: '🥤' }],
@@ -93,6 +93,25 @@ describe('removeByOrigin', () => {
   it('ignora voci acquistate', () => {
     const rows = [{ id: 'a', nome: 'Sale', quantita: 1, unita: 'kg', acquistato: 'TRUE', contributi: '{"p":1}' }];
     expect(planRemove(rows, 'p')).toEqual({ updates: [], deletes: [] });
+  });
+});
+
+describe('replaceOrigin', () => {
+  it('sostituisce il contributo di una origine mantenendo gli altri', async () => {
+    const src = fakeSource();
+    await addIngredients(src, settings, [{ nome: 'Farina', quantita: 500, unita: 'gr' }], 'planner:1');
+    await addIngredients(src, settings, [{ nome: 'Farina', quantita: 1, unita: 'kg' }], 'planner:2');
+    await replaceOrigin(src, settings, 'planner:1', [{ nome: 'Farina', quantita: 200, unita: 'gr' }, { nome: 'Uova', quantita: 2, unita: 'num.' }]);
+    const farina = src.rows().find((r) => r.nome === 'Farina');
+    expect(farina.quantita).toBe(1200);
+    expect(JSON.parse(farina.contributi)).toEqual({ 'planner:2': 1000, 'planner:1': 200 });
+    expect(src.rows()).toHaveLength(2);
+  });
+  it('elimina le voci rimaste senza contributi', async () => {
+    const src = fakeSource();
+    await addIngredients(src, settings, [{ nome: 'Uova', quantita: 2, unita: 'num.' }], 'planner:1');
+    await replaceOrigin(src, settings, 'planner:1', [{ nome: 'Sale', quantita: 1, unita: 'num.' }]);
+    expect(src.rows().map((r) => r.nome)).toEqual(['Sale']);
   });
 });
 

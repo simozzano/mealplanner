@@ -23,7 +23,9 @@
  * (gr/kg, ml/lt, num.) e non ancora acquistata. Famiglie diverse restano righe distinte.
  */
 
-export const UNITS = ['gr', 'kg', 'ml', 'lt', 'num.'];
+import { applyOps } from '../api/dataSource.js';
+
+export const UNITS =['gr', 'kg', 'ml', 'lt', 'num.'];
 export const MANUALE = 'manuale';
 
 const UNIT_INFO = {
@@ -232,20 +234,42 @@ export const listShopping = (source) => source.list('shopping');
 export async function addIngredients(source, settings, ingredienti, origine = '') {
   const rows = await source.list('shopping');
   const { creates, updates } = planAdd(rows, settings, ingredienti, origine);
-  const out = [];
-  for (const u of updates) out.push(await source.update('shopping', u.id, u.data));
-  for (const { tempId, ...data } of creates) out.push(await source.create('shopping', data));
-  return out;
+  return applyOps(source, [
+    ...updates.map((u) => ({ op: 'update', entity: 'shopping', id: u.id, data: u.data })),
+    ...creates.map(({ tempId, ...data }) => ({ op: 'create', entity: 'shopping', data })),
+  ]);
 }
 
 /** Rimuove/sottrae i contributi di `origine`. */
 export async function removeByOrigin(source, origine) {
   const rows = await source.list('shopping');
   const { updates, deletes } = planRemove(rows, origine);
-  const updated = [];
-  for (const u of updates) updated.push(await source.update('shopping', u.id, u.data));
-  for (const id of deletes) await source.delete('shopping', id);
-  return { updated, deleted: deletes };
+  const updated = await applyOps(source, [
+    ...updates.map((u) => ({ op: 'update', entity: 'shopping', id: u.id, data: u.data })),
+    ...deletes.map((id) => ({ op: 'delete', entity: 'shopping', id })),
+  ]);
+  return { updated: updated.filter(Boolean), deleted: deletes };
+}
+
+/**
+ * Sostituisce i contributi di `origine` con `ingredienti` (rimozione + aggiunta) con una sola
+ * lettura e una sola scrittura batch.
+ */
+export async function replaceOrigin(source, settings, origine, ingredienti) {
+  const rows = await source.list('shopping');
+  const rem = planRemove(rows, origine);
+  const gone = new Set(rem.deletes);
+  const patched = new Map(rem.updates.map((u) => [u.id, u.row]));
+  const after = rows.filter((r) => !gone.has(r.id)).map((r) => patched.get(r.id) || r);
+  const add = planAdd(after, settings, ingredienti, origine);
+
+  const updates = new Map(rem.updates.map((u) => [u.id, u.data]));
+  for (const u of add.updates) updates.set(u.id, u.data);
+  return applyOps(source, [
+    ...[...updates].map(([id, data]) => ({ op: 'update', entity: 'shopping', id, data })),
+    ...rem.deletes.map((id) => ({ op: 'delete', entity: 'shopping', id })),
+    ...add.creates.map(({ tempId, ...data }) => ({ op: 'create', entity: 'shopping', data })),
+  ]);
 }
 
 /** Raggruppa per categoria seguendo l'ordine di settings.categorie (ignote in coda). */

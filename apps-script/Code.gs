@@ -41,6 +41,7 @@ function doPost(e) {
       case 'create': return json_({ ok: true, data: create_(req.entity, req.data) });
       case 'update': return json_({ ok: true, data: update_(req.entity, req.id, req.data) });
       case 'delete': delete_(req.entity, req.id); return json_({ ok: true, data: null });
+      case 'batch':  return json_({ ok: true, data: batch_(req.ops) });
       default: return json_({ ok: false, error: 'Azione sconosciuta: ' + req.action });
     }
   } catch (err) {
@@ -132,6 +133,22 @@ function delete_(entity, id) {
   var rowIdx = findRow_(sh, id);
   if (rowIdx < 0) throw new Error('Elemento non trovato');
   sh.deleteRow(rowIdx);
+}
+
+// Esegue più scritture in una sola richiesta: ops = [{ op: 'create'|'update'|'delete', entity, id?, data? }]
+function batch_(ops) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    return (ops || []).map(function (o) {
+      if (o.op === 'create') return create_(o.entity, o.data);
+      if (o.op === 'update') return update_(o.entity, o.id, o.data);
+      if (o.op === 'delete') { delete_(o.entity, o.id); return null; }
+      throw new Error('Operazione sconosciuta: ' + o.op);
+    });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ---------- Impostazioni (restituite al login) ----------

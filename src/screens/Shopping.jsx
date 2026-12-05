@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useApp } from '../context.jsx';
+import { applyOps } from '../api/dataSource.js';
 import { ItemForm } from './shopping/ItemForm.jsx';
 import {
   addIngredients, groupItems, isBought, formatQty, lookupEmoji, planEdit, nameKey,
@@ -8,25 +9,65 @@ import '../styles/shopping.css';
 
 export function Shopping() {
   const { source, settings } = useApp();
-  const [rows, setRows] = useState(null);
+  const [base, setBase] = useState(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(undefined); // undefined chiuso, null nuova, oggetto = modifica
   const [groupBy, setGroupBy] = useState('categoria');
   const [market, setMarket] = useState('');
+  // Modifiche locali non ancora salvate: spunte (id -> bool) ed eliminazioni (id)
+  const [bought, setBought] = useState({});
+  const [removed, setRemoved] = useState([]);
+  const [saving, setSaving] = useState(false);
 
-  const reload = () => source.list('shopping').then(setRows).catch((e) => setError(e.message));
+  const reload = () => source.list('shopping').then(setBase).catch((e) => setError(e.message));
   useEffect(() => { reload(); }, []);
+
+  const rows = useMemo(() => base && base
+    .filter((r) => !removed.includes(r.id))
+    .map((r) => (r.id in bought ? { ...r, acquistato: bought[r.id] } : r)), [base, bought, removed]);
+  const pendingCount = Object.keys(bought).length + removed.length;
+
+  useEffect(() => {
+    if (!pendingCount) return undefined;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [pendingCount]);
 
   const run = async (fn) => {
     setError('');
     try { await fn(); await reload(); } catch (e) { setError(e.message); }
   };
 
-  const toggle = (r) => run(() => source.update('shopping', r.id, { acquistato: !isBought(r.acquistato) }));
-  const remove = (r) => run(() => source.delete('shopping', r.id));
-  const clearBought = () => run(async () => {
-    for (const r of rows.filter((x) => isBought(x.acquistato))) await source.delete('shopping', r.id);
-  });
+  const toggle = (r) => {
+    const orig = isBought(base.find((x) => x.id === r.id)?.acquistato);
+    const next = !isBought(r.acquistato);
+    setBought((b) => {
+      const { [r.id]: _, ...rest } = b;
+      return next === orig ? rest : { ...rest, [r.id]: next };
+    });
+  };
+  const remove = (r) => setRemoved((l) => [...l, r.id]);
+  const clearBought = () => setRemoved((l) => [...l, ...rows.filter((x) => isBought(x.acquistato)).map((x) => x.id)]);
+  const discard = () => { setBought({}); setRemoved([]); };
+
+  const commit = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await applyOps(source, [
+        ...Object.entries(bought).filter(([id]) => !removed.includes(id))
+          .map(([id, acquistato]) => ({ op: 'update', entity: 'shopping', id, data: { acquistato } })),
+        ...removed.map((id) => ({ op: 'delete', entity: 'shopping', id })),
+      ]);
+      setBase(rows);
+      discard();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const save = (data) => run(async () => {
     if (editing) {
@@ -49,6 +90,13 @@ export function Shopping() {
   return (
     <section>
       <h1>Lista della Spesa</h1>
+      {pendingCount > 0 && (
+        <div class="sp-pending" role="status">
+          <span>{pendingCount} {pendingCount === 1 ? 'modifica non salvata' : 'modifiche non salvate'}</span>
+          <button disabled={saving} onClick={discard}>Annulla</button>
+          <button class="sp-btn-primary" disabled={saving} onClick={commit}>{saving ? 'Salvataggio…' : 'Salva'}</button>
+        </div>
+      )}
       <div class="sp-bar">
         <div class="sp-bar-row">
           <button class="sp-btn-primary" onClick={() => setEditing(null)}>+ Aggiungi</button>
