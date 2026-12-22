@@ -1,20 +1,20 @@
 import { useState, useEffect } from 'preact/hooks';
 import { useApp } from '../../context.jsx';
-import {
-  UNITS, getRecipeWithIngredients, saveRecipe, parseRecipeText, splitSteps, parseStepPhotos,
-} from '../../lib/recipes.js';
+import { UNITS, parseRecipeText } from '../../lib/recipes.js';
 import { Loader } from '../../components/Loader.jsx';
 import { PhotoInput } from './PhotoInput.jsx';
 
 const emptyIng = () => ({ nome: '', quantita: '', unita: 'gr', nota: '' });
-const emptyForm = (tipo) => ({
-  titolo: '', tipo: tipo || '', porzioni: 2, fonte: '', foto: '',
+const emptyPrep = () => ({ prep: true, preparazioneId: '', nome: '', quantita: 1, unita: 'num.', nota: '' });
+const emptyForm = (tipo, base) => ({
+  base: Boolean(base), titolo: '', tipo: base ? '' : tipo || '', porzioni: 2, fonte: '', foto: '',
   ingredienti: [emptyIng()], steps: [{ testo: '', foto: '' }],
 });
 
-export function RecipeForm({ id, onCancel, onSaved }) {
+export function RecipeForm({ id, base, onCancel, onSaved }) {
   const { source, settings } = useApp();
-  const [f, setF] = useState(() => emptyForm(settings.tipiPasto[0]?.nome));
+  const [f, setF] = useState(() => emptyForm(settings.tipiPasto[0]?.nome, base));
+  const [preps, setPreps] = useState([]); // preparazioni base selezionabili come ingrediente
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -22,15 +22,17 @@ export function RecipeForm({ id, onCancel, onSaved }) {
   const [pasteText, setPasteText] = useState('');
 
   useEffect(() => {
+    source.recipes({ kind: 'base' }).then((r) => setPreps(r.map((x) => x.recipe))).catch(() => {});
+  }, [source]);
+
+  useEffect(() => {
     if (!id) return;
-    getRecipeWithIngredients(source, id)
+    source.recipe(id)
       .then((r) => {
-        if (!r) throw new Error('Ricetta non trovata');
-        const photos = parseStepPhotos(r.fotoStep);
-        const steps = splitSteps(r.procedimento).map((testo, k) => ({ testo, foto: photos[k] || '' }));
+        const steps = r.steps.map((s) => ({ testo: s.testo, foto: s.foto || '' }));
         setF({
-          titolo: r.titolo, tipo: r.tipo, porzioni: r.porzioni, fonte: r.fonte || '', foto: r.foto || '',
-          ingredienti: r.ingredienti.length ? r.ingredienti : [emptyIng()],
+          base: r.base, titolo: r.titolo, tipo: r.tipo, porzioni: r.porzioni, fonte: r.fonte || '', foto: r.foto || '',
+          ingredienti: r.ingredienti.length ? r.ingredienti.map((i) => ({ ...i, prep: !!i.preparazioneId })) : [emptyIng()],
           steps: steps.length ? steps : [{ testo: '', foto: '' }],
         });
       })
@@ -67,7 +69,7 @@ export function RecipeForm({ id, onCancel, onSaved }) {
     if (!f.titolo.trim()) { setError('Il titolo è obbligatorio'); return; }
     setSaving(true); setError('');
     try {
-      onSaved(await saveRecipe(source, id, f, f.ingredienti));
+      onSaved(await source.saveRecipe(id, f));
     } catch (x) {
       setError(x.message || 'Salvataggio non riuscito (spazio esaurito?)');
       setSaving(false);
@@ -80,7 +82,7 @@ export function RecipeForm({ id, onCancel, onSaved }) {
     <form class="rc-form" onSubmit={submit}>
       <Loader show={saving} />
       <div class="rc-head">
-        <h1>{id ? 'Modifica ricetta' : 'Nuova ricetta'}</h1>
+        <h1>{(id ? 'Modifica ' : 'Nuova ') + (f.base ? 'preparazione base' : 'ricetta')}</h1>
       </div>
 
       {!id && (
@@ -104,13 +106,15 @@ export function RecipeForm({ id, onCancel, onSaved }) {
       <label class="rc-field">Titolo
         <input class="rc-input" value={f.titolo} onInput={(e) => set({ titolo: e.currentTarget.value })} required />
       </label>
-      <div class="rc-row">
-        <label class="rc-field">Tipo
-          <select class="rc-input" value={f.tipo} onChange={(e) => set({ tipo: e.currentTarget.value })}>
-            <option value="">—</option>
-            {settings.tipiPasto.map((t) => <option key={t.nome} value={t.nome}>{t.nome}</option>)}
-          </select>
-        </label>
+      <div class="rc-row" style={f.base ? { gridTemplateColumns: '1fr' } : undefined}>
+        {!f.base && (
+          <label class="rc-field">Tipo
+            <select class="rc-input" value={f.tipo} onChange={(e) => set({ tipo: e.currentTarget.value })}>
+              <option value="">—</option>
+              {settings.tipiPasto.map((t) => <option key={t.nome} value={t.nome}>{t.nome}</option>)}
+            </select>
+          </label>
+        )}
         <label class="rc-field">Porzioni base
           <input class="rc-input" type="number" min="1" max="50" value={f.porzioni}
             onInput={(e) => set({ porzioni: e.currentTarget.value })} />
@@ -125,7 +129,25 @@ export function RecipeForm({ id, onCancel, onSaved }) {
       <datalist id="rc-ing-suggest">
         {settings.ingredienti.map((i) => <option key={i.nome} value={i.nome} />)}
       </datalist>
-      {f.ingredienti.map((i, k) => (
+      {f.ingredienti.map((i, k) => (i.prep || i.preparazioneId) ? (
+        <div class="rc-ing-row rc-ing-prep" key={k}>
+          <select class="rc-input rc-ing-name" aria-label="Preparazione base" value={i.preparazioneId}
+            onChange={(e) => {
+              const p = preps.find((x) => String(x.id) === e.currentTarget.value);
+              setIng(k, { preparazioneId: p ? String(p.id) : '', nome: p ? p.titolo : '' });
+            }}>
+            <option value="">Scegli la preparazione…</option>
+            {preps.filter((p) => String(p.id) !== String(id)).map((p) => <option key={p.id} value={p.id}>{p.titolo}</option>)}
+          </select>
+          <input class="rc-input rc-ing-qty" type="number" step="any" min="0" inputMode="decimal" placeholder="Dosi"
+            aria-label="Dosi" value={i.quantita} onInput={(e) => setIng(k, { quantita: e.currentTarget.value })} />
+          <span class="rc-ing-unit rc-dose muted">dosi</span>
+          <input class="rc-input rc-ing-note" placeholder="Nota" value={i.nota}
+            onInput={(e) => setIng(k, { nota: e.currentTarget.value })} />
+          <button type="button" class="rc-btn rc-danger" aria-label="Rimuovi preparazione"
+            onClick={() => set({ ingredienti: f.ingredienti.filter((_, j) => j !== k) })}>✕</button>
+        </div>
+      ) : (
         <div class="rc-ing-row" key={k}>
           <input class="rc-input rc-ing-name" list="rc-ing-suggest" placeholder="Ingrediente" value={i.nome}
             onInput={(e) => setIng(k, { nome: e.currentTarget.value })} />
@@ -140,7 +162,12 @@ export function RecipeForm({ id, onCancel, onSaved }) {
             onClick={() => set({ ingredienti: f.ingredienti.filter((_, j) => j !== k) })}>✕</button>
         </div>
       ))}
-      <button type="button" class="rc-btn" onClick={() => set({ ingredienti: [...f.ingredienti, emptyIng()] })}>+ Ingrediente</button>
+      <div class="rc-actions">
+        <button type="button" class="rc-btn" onClick={() => set({ ingredienti: [...f.ingredienti, emptyIng()] })}>+ Ingrediente</button>
+        <button type="button" class="rc-btn" disabled={!preps.some((p) => String(p.id) !== String(id))}
+          title={preps.some((p) => String(p.id) !== String(id)) ? '' : 'Nessuna preparazione base disponibile'}
+          onClick={() => set({ ingredienti: [...f.ingredienti, emptyPrep()] })}>+ Preparazione base</button>
+      </div>
 
       <h2>Procedimento</h2>
       {f.steps.map((s, k) => (

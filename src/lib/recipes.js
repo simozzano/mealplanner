@@ -1,21 +1,6 @@
 /**
- * Logica Ricette (nessuna dipendenza dalla UI).
- *
- * SCHEMA FOGLI (stabile, usato anche dal Planner):
- *   Ricette:             id | titolo | tipo | porzioni | procedimento | foto | fonte | fotoStep
- *     - tipo: nome di un tipo pasto (Impostazioni_TipiPasto)
- *     - porzioni: numero di persone per cui sono scritte le quantita' (porzioni base)
- *     - procedimento: step separati da "\n" (uno per riga)
- *     - foto: copertina (dataURL in mock, URL Drive con GAS)
- *     - fotoStep: JSON array di stringhe allineato agli step ("" = nessuna foto)
- *     - fonte: testo libero o URL
- *   Ingredienti_Ricetta: id | ricettaId | ingrediente | quantita | unita | nota
- *     - unita ammesse: 'gr','kg','ml','lt','num.'
- *
- * API pubblica (contratto condiviso):
- *   getRecipeList(source)                                -> [ricetta]
- *   getRecipeWithIngredients(source, id)                 -> {...ricetta, ingredienti:[{nome,quantita,unita,nota}]} | null
- *   scaleIngredients(ingredienti, porzioniBase, persone) -> ingredienti con quantita scalata
+ * Helper di interfaccia per le ricette. La logica (scaling, preparazioni base, ricerca, salvataggio)
+ * vive nel backend: vedi server/domain/recipes.py e src/api/httpSource.js.
  */
 
 export const UNITS = ['gr', 'kg', 'ml', 'lt', 'num.'];
@@ -26,25 +11,6 @@ const num = (v) => {
   return Number.isFinite(n) ? n : null;
 };
 
-// ---------------------------------------------------------------- scaling
-
-function roundQty(q, unita) {
-  if (unita === 'num.') return Math.round(q * 4) / 4; // quarti
-  if (q >= 10) return Math.round(q);
-  return Math.round(q * 100) / 100;
-}
-
-/** Scala le quantita' da `porzioniBase` a `persone`. Quantita' vuote/non numeriche restano vuote. */
-export function scaleIngredients(ingredienti, porzioniBase, persone) {
-  const base = num(porzioniBase) || 1;
-  const p = num(persone) || base;
-  const f = p / base;
-  return (ingredienti || []).map((i) => {
-    const q = num(i.quantita);
-    return { ...i, quantita: q == null ? '' : roundQty(q * f, i.unita) };
-  });
-}
-
 /** Formattazione per UI: 1000 gr -> "1 kg", 0.5 -> "0,5". */
 export function formatQuantity(quantita, unita) {
   let q = num(quantita);
@@ -54,121 +20,6 @@ export function formatQuantity(quantita, unita) {
   else if (u === 'ml' && q >= 1000) { q /= 1000; u = 'lt'; }
   const s = String(Math.round(q * 100) / 100).replace('.', ',');
   return u === 'num.' ? s : `${s} ${u}`.trim();
-}
-
-// ---------------------------------------------------------------- data access
-
-export const splitSteps = (procedimento) =>
-  String(procedimento || '').split('\n').map((s) => s.trim()).filter(Boolean);
-
-export function parseStepPhotos(fotoStep) {
-  try {
-    const a = JSON.parse(fotoStep || '[]');
-    return Array.isArray(a) ? a : [];
-  } catch { return []; }
-}
-
-const normRecipe = (r) => ({ ...r, porzioni: num(r.porzioni) || 1 });
-const normIng = (r) => ({
-  nome: String(r.ingrediente ?? ''),
-  quantita: num(r.quantita) ?? '',
-  unita: r.unita || 'num.',
-  nota: r.nota || '',
-});
-
-export async function getRecipeList(source) {
-  const rows = await source.list('recipes');
-  return rows.map(normRecipe).sort((a, b) => String(a.titolo).localeCompare(String(b.titolo), 'it'));
-}
-
-/** Indice ricettaId -> [nomi ingredienti in minuscolo], per la ricerca per ingredienti. */
-export async function getIngredientIndex(source) {
-  const ings = await source.list('recipeIngredients');
-  const index = {};
-  for (const i of ings) {
-    const name = String(normIng(i).nome || '').trim().toLowerCase();
-    if (name) (index[String(i.ricettaId)] ||= []).push(name);
-  }
-  return index;
-}
-
-const termMatches = (name, term) =>
-  name.includes(term) || (name.length >= 3 && term.includes(name));
-
-/**
- * Filtra per titolo (`q`) e/o per ingredienti disponibili (`terms`).
- * Ritorna [{recipe, matched, total}]; con `terms` esclude chi non ne ha nessuno
- * e ordina per ingredienti corrispondenti decrescenti.
- */
-export function filterRecipes(recipes, index, { q = '', terms = [] } = {}) {
-  const query = q.trim().toLowerCase();
-  const ts = terms.map((t) => t.trim().toLowerCase()).filter(Boolean);
-  const items = (recipes || [])
-    .filter((r) => !query || String(r.titolo).toLowerCase().includes(query))
-    .map((recipe) => {
-      const names = index?.[String(recipe.id)] || [];
-      const matched = ts.length ? ts.filter((t) => names.some((n) => termMatches(n, t))).length : 0;
-      return { recipe, matched, total: names.length };
-    });
-  if (!ts.length) return items;
-  return items.filter((x) => x.matched > 0).sort((a, b) => b.matched - a.matched || a.total - b.total);
-}
-
-export async function getRecipeWithIngredients(source, recipeId) {
-  const [recipes, ings] = await Promise.all([source.list('recipes'), source.list('recipeIngredients')]);
-  const r = recipes.find((x) => String(x.id) === String(recipeId));
-  if (!r) return null;
-  return {
-    ...normRecipe(r),
-    ingredienti: ings.filter((i) => String(i.ricettaId) === String(recipeId)).map(normIng),
-  };
-}
-
-async function deleteIngredientRows(source, recipeId) {
-  const rows = await source.list('recipeIngredients');
-  for (const r of rows.filter((x) => String(x.ricettaId) === String(recipeId))) {
-    await source.delete('recipeIngredients', r.id);
-  }
-}
-
-/**
- * Crea o aggiorna (se `id`) una ricetta con i suoi ingredienti.
- * recipe: {titolo,tipo,porzioni,fonte,foto,steps:[{testo,foto}]}; ingredienti: [{nome,quantita,unita,nota}]
- */
-export async function saveRecipe(source, id, recipe, ingredienti) {
-  const steps = (recipe.steps || [])
-    .map((s) => ({ testo: String(s.testo || '').replace(/\s*\n+\s*/g, ' ').trim(), foto: s.foto || '' }))
-    .filter((s) => s.testo);
-  const cover = await uploadPhoto(source, recipe.foto);
-  const stepPhotos = [];
-  for (const s of steps) stepPhotos.push(await uploadPhoto(source, s.foto));
-  const data = {
-    titolo: recipe.titolo.trim(),
-    tipo: recipe.tipo || '',
-    porzioni: num(recipe.porzioni) || 1,
-    procedimento: steps.map((s) => s.testo).join('\n'),
-    foto: cover,
-    fonte: recipe.fonte || '',
-    fotoStep: stepPhotos.some(Boolean) ? JSON.stringify(stepPhotos) : '',
-  };
-  const saved = id ? await source.update('recipes', id, data) : await source.create('recipes', data);
-  if (id) await deleteIngredientRows(source, id);
-  for (const i of ingredienti) {
-    if (!String(i.nome || '').trim()) continue;
-    await source.create('recipeIngredients', {
-      ricettaId: saved.id,
-      ingrediente: i.nome.trim(),
-      quantita: num(i.quantita) ?? '',
-      unita: i.unita || 'num.',
-      nota: i.nota || '',
-    });
-  }
-  return saved;
-}
-
-export async function deleteRecipe(source, id) {
-  await deleteIngredientRows(source, id);
-  await source.delete('recipes', id);
 }
 
 // ---------------------------------------------------------------- foto
@@ -193,12 +44,6 @@ export function resizeImage(file, max = 1024, quality = 0.75) {
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Immagine non valida')); };
     img.src = url;
   });
-}
-
-/** Mock: restituisce il dataURL; GAS: carica su Drive e restituisce l'URL. */
-export async function uploadPhoto(source, dataUrl) {
-  if (!dataUrl || !String(dataUrl).startsWith('data:')) return dataUrl || '';
-  return source.uploadPhoto ? source.uploadPhoto(dataUrl) : dataUrl;
 }
 
 // ---------------------------------------------------------------- parser "incolla testo"

@@ -19,7 +19,7 @@ const ICONS = {
 const SCREENS = { '/planner': Planner, '/spesa': Shopping, '/ricette': Recipes, '/impostazioni': Settings };
 
 export function Layout() {
-  const { logout, isMock, resetMock } = useApp();
+  const { logout } = useApp();
   const path = useRoute();
   const Screen = SCREENS[path];
 
@@ -41,11 +41,6 @@ export function Layout() {
           ))}
         </ul>
         <div class="nav-footer">
-          {isMock && (
-            <button class="btn-link" onClick={() => confirm('Ripristinare i dati mock originali?') && resetMock()}>
-              Reset mock
-            </button>
-          )}
           <button class="btn-link" onClick={logout}>Esci</button>
         </div>
       </nav>

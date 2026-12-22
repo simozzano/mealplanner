@@ -85,3 +85,21 @@ textarea.rc-input { resize: vertical; }
 }
 @media (min-width: 700px) { .rc-sticky { bottom: 0; } }
 .rc-card-src { font-size: .72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Preparazioni base ---------- */
+.rc-tabs { display: flex; gap: .4rem; margin-bottom: .6rem; }
+.rc-tabs button {
+  flex: 1; font: inherit; font-size: .9rem; padding: .5rem .6rem; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+}
+.rc-tabs button.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.rc-badge-base { background: var(--thumb-bg); }
+.rc-prep-link { text-align: left; padding: 0; font-size: inherit; font-weight: 600; }
+.rc-usages { list-style: none; margin: 0; padding: 0; }
+.rc-dose { align-self: center; }
+.rc-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 50; display: grid; place-items: center; padding: 1rem; }
+.rc-choose {
+  width: 100%; max-width: 360px; display: grid; gap: .6rem; text-align: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem;
+}
+.rc-choose h2 { margin: 0 0 .25rem; }

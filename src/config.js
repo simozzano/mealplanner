@@ -1,8 +1,5 @@
-// URL della Web App di Google Apps Script (incollare qui dopo il deploy).
-export const GAS_URL = 'https://script.google.com/macros/s/AKfycbx0Ezsd10r1MYWkhEp21RgUC1SYVYbJBybuVV2WaZGJntKHAYKUixHcjOv6qNALLi35vQ/exec';
+// URL base del backend (Render). In sviluppo locale vale http://localhost:8000 (vedi .env.development).
+export const API_URL = (import.meta.env.VITE_API_URL || 'https://INSERISCI_QUI.onrender.com').replace(/\/+$/, '');
 
-// Token speciale: usa i dati fittizi locali (mock/mock.xlsx) invece del backend.
-export const MOCK_TOKEN = 'mock';
-
-// Chiave localStorage della sessione
+// Chiave localStorage della sessione (token di accesso, resta salvato sul dispositivo)
 export const SESSION_KEY = 'mp_session';

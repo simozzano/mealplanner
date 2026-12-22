@@ -1,9 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks';
 import { useApp } from '../context.jsx';
-import { getRecipeList } from '../lib/recipes.js';
 import {
-  MEALS, VIEWS, periodDays, shiftPeriod, parseISO, toISO, groupBySlot, datesWithMeals, datesSkipped, setSkipped,
-  addMeal, updateMeal, removeMeal,
+  MEALS, VIEWS, periodDays, shiftPeriod, parseISO, toISO, groupBySlot, datesWithMeals, datesSkipped,
 } from '../lib/planner.js';
 import { Loader } from '../components/Loader.jsx';
 import { MealDialog } from './planner/MealDialog.jsx';
@@ -33,19 +31,20 @@ export function Planner() {
   const slots = useMemo(() => groupBySlot(rows), [rows]);
   const recipeById = useMemo(() => Object.fromEntries(recipes.map((r) => [String(r.id), r])), [recipes]);
 
+  // Si caricano solo i pasti del periodo visualizzato
   const reloadRows = useCallback(async () => {
     try {
-      setRows(await source.list('planner'));
+      setRows(await source.planner(first, last));
     } catch (e) {
       setError(e.message);
     }
-  }, [source]);
+  }, [source, first, last]);
+  useEffect(() => { reloadRows(); }, [reloadRows]);
 
   // Le ricette cambiano solo dalla sezione Ricette: si caricano una volta sola
   useEffect(() => {
-    reloadRows();
-    getRecipeList(source).then(setRecipes).catch((e) => setError(e.message));
-  }, [source, reloadRows]);
+    source.recipes().then((r) => setRecipes(r.map((x) => x.recipe))).catch((e) => setError(e.message));
+  }, [source]);
 
   async function run(fn, next = null) {
     if (busyRef.current) return false;
@@ -67,21 +66,19 @@ export function Planner() {
   }
 
   const onWizardConfirm = ({ iso, pasto, ricettaId, persone, ingredienti }) =>
-    run(() => addMeal(source, settings, { data: iso, pasto, ricettaId, persone, ingredienti }));
+    run(() => source.addMeal({ data: iso, pasto, ricettaId, persone, ingredienti }));
   const onEditSave = ({ ricettaId, persone }) =>
-    run(() => updateMeal(source, settings, ui.entry.id, {
-      ricettaId, persone, keepSelection: String(ricettaId) === String(ui.entry.ricettaId),
-    }), { type: 'day', iso: ui.iso });
+    run(() => source.updateMeal(ui.entry.id, { ricettaId, persone }), { type: 'day', iso: ui.iso });
   // "Salta la giornata" è una bozza locale finché non si preme Salva
   const [skipDraft, setSkipDraft] = useState(null); // { iso, value } | null
   const closeDay = () => { setSkipDraft(null); setUi(null); };
   const onSkipSave = () => run(
-    () => setSkipped(source, rows, skipDraft.iso, skipDraft.value),
+    () => source.setSkipped(skipDraft.iso, skipDraft.value),
     { type: 'day', iso: skipDraft.iso },
   ).then((ok) => ok && setSkipDraft(null));
   const draftOn = (iso) => (skipDraft?.iso === iso ? skipDraft.value : skipped.has(iso));
   const skipDirty = (iso) => skipDraft?.iso === iso && skipDraft.value !== skipped.has(iso);
-  const onEditDelete = () => run(() => removeMeal(source, ui.entry.id), { type: 'day', iso: ui.iso });
+  const onEditDelete = () => run(() => source.removeMeal(ui.entry.id), { type: 'day', iso: ui.iso });
 
   const label = view === 'mese'
     ? anchor.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })
@@ -172,7 +169,6 @@ export function Planner() {
         <MealWizard
           source={source}
           settings={settings}
-          recipes={recipes}
           preset={ui.preset}
           busy={busy}
           onConfirm={onWizardConfirm}

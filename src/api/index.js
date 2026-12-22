@@ -1,8 +1,4 @@
-import { MOCK_TOKEN } from '../config.js';
-import { mockSource } from './mockSource.js';
-import { createGasSource } from './gasSource.js';
+import { createHttpSource } from './httpSource.js';
 
-/** Sceglie la DataSource in base al token: "mock" => dati locali, altrimenti Apps Script. */
-export function createSource(token) {
-  return token === MOCK_TOKEN ? mockSource : createGasSource(token);
-}
+/** Client del backend per il token di accesso dato. */
+export const createSource = (token, opts) => createHttpSource(token, opts);

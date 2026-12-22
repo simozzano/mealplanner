@@ -1,38 +1,48 @@
-import { useState, useEffect, useMemo } from 'preact/hooks';
+import { useState, useEffect } from 'preact/hooks';
 import { RecipeSearch, EMPTY_SEARCH, matchLabel } from '../../components/RecipeSearch.jsx';
-import {
-  getIngredientIndex, filterRecipes, getRecipeWithIngredients, scaleIngredients, formatQuantity, splitSteps,
-} from '../../lib/recipes.js';
+import { formatQuantity } from '../../lib/recipes.js';
 import { MEALS, DEFAULT_PERSONS, toISO } from '../../lib/planner.js';
 
 /**
  * Flusso: cerca ricetta → visualizza → (scegli giorno/momento se non già noti) → conferma.
  * `preset` = { iso?, pasto? } con i valori già scelti.
  */
-export function MealWizard({ source, settings, recipes, preset, busy, onConfirm, onClose }) {
+export function MealWizard({ source, settings, preset, busy, onConfirm, onClose }) {
   const [step, setStep] = useState('recipe'); // recipe | detail | when
   const [search, setSearch] = useState(EMPTY_SEARCH);
-  const [index, setIndex] = useState({});
-  const [recipe, setRecipe] = useState(null);
+  const [items, setItems] = useState([]); // risultati della ricerca (server)
+  const [error, setError] = useState('');
+  const [recipe, setRecipe] = useState(null); // ricetta con ingredienti scalati e preparazioni espanse
   const [persone, setPersone] = useState(DEFAULT_PERSONS);
   const [iso, setIso] = useState(preset.iso || toISO(new Date()));
   const [pasto, setPasto] = useState(preset.pasto || 'pranzo');
   const known = Boolean(preset.iso && preset.pasto);
   const [skip, setSkip] = useState(new Set()); // indici degli ingredienti NON aggiunti alla spesa
 
-  useEffect(() => { getIngredientIndex(source).then(setIndex).catch(() => {}); }, [source]);
+  const q = search.mode === 'nome' ? search.q : '';
+  const terms = search.mode === 'nome' ? [] : search.terms;
+  useEffect(() => {
+    let stale = false;
+    const t = setTimeout(() => {
+      source.recipes({ q, terms })
+        .then((r) => { if (!stale) setItems(r); })
+        .catch((e) => { if (!stale) setError(e.message); });
+    }, q ? 250 : 0);
+    return () => { stale = true; clearTimeout(t); };
+  }, [source, q, terms.join('|')]);
 
-  const items = useMemo(
-    () => filterRecipes(recipes, index, search.mode === 'nome' ? { q: search.q } : { terms: search.terms }),
-    [recipes, index, search],
-  );
-
-  const open = async (id) => {
-    setRecipe(await getRecipeWithIngredients(source, id));
-    setSkip(new Set());
-    setStep('detail');
-  };
-  const scaled = recipe ? scaleIngredients(recipe.ingredienti, Number(recipe.porzioni) || 1, persone) : [];
+  const [recipeId, setRecipeId] = useState(null);
+  const open = (id) => { setRecipe(null); setRecipeId(id); setSkip(new Set()); setStep('detail'); };
+  // Le quantità per il numero di persone scelto sono calcolate dal server
+  useEffect(() => {
+    if (recipeId === null) return undefined;
+    let stale = false;
+    source.recipe(recipeId, { persone, flatten: true })
+      .then((r) => { if (!stale) setRecipe(r); })
+      .catch((e) => { if (!stale) { setError(e.message); setStep('recipe'); } });
+    return () => { stale = true; };
+  }, [source, recipeId, persone]);
+  const scaled = recipe ? recipe.ingredienti : [];
   const confirm = () => onConfirm({
     iso, pasto, ricettaId: recipe.id, persone, ingredienti: scaled.filter((_, n) => !skip.has(n)),
   });
@@ -48,6 +58,7 @@ export function MealWizard({ source, settings, recipes, preset, busy, onConfirm,
           <>
             <h2>Scegli la ricetta</h2>
             <RecipeSearch value={search} onChange={setSearch} suggestions={settings.ingredienti.map((i) => i.nome)} />
+            {error && <p class="error">{error}</p>}
             <ul class="pl-recipes">
               {items.map((it) => {
                 const r = it.recipe;
@@ -70,6 +81,7 @@ export function MealWizard({ source, settings, recipes, preset, busy, onConfirm,
           </>
         )}
 
+        {step === 'detail' && !recipe && <p class="muted">Caricamento…</p>}
         {step === 'detail' && recipe && (
           <>
             <h2>{recipe.titolo}</h2>
@@ -99,7 +111,7 @@ export function MealWizard({ source, settings, recipes, preset, busy, onConfirm,
               ))}
             </ul>
             <ol class="pl-steps">
-              {splitSteps(recipe.procedimento).map((s, n) => <li key={n}>{s}</li>)}
+              {recipe.steps.map((s, n) => <li key={n}>{s.testo}</li>)}
             </ol>
             <div class="pl-actions">
               <button onClick={() => setStep('recipe')} disabled={busy}>Indietro</button>

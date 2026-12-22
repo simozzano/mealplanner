@@ -1,7 +1,3 @@
-import { getRecipeWithIngredients, scaleIngredients } from './recipes.js';
-import { applyOps } from '../api/dataSource.js';
-import { addIngredients, removeByOrigin, replaceOrigin } from './shopping.js';
-
 export const MEALS = [
   { key: 'colazione', label: 'Colazione' },
   { key: 'pranzo', label: 'Pranzo' },
@@ -85,15 +81,6 @@ export const datesWithMeals = (rows) => new Set(rows.filter((r) => r.pasto !== S
 /** Set delle date ISO segnate come saltate. */
 export const datesSkipped = (rows) => new Set(rows.filter((r) => r.pasto === SKIP).map(rowDate));
 
-/** Segna o rimuove il "salta la giornata" per `iso`. */
-export async function setSkipped(source, rows, iso, skipped) {
-  const marks = rows.filter((r) => r.pasto === SKIP && rowDate(r) === iso);
-  if (skipped && !marks.length) await source.create('planner', { data: iso, pasto: SKIP, ricettaId: '', persone: '' });
-  if (!skipped) await applyOps(source, marks.map((m) => ({ op: 'delete', entity: 'planner', id: m.id })));
-}
-
-export const originOf =(plannerId) => `planner:${plannerId}`;
-
 /** Normalizza il valore data di una riga (il foglio potrebbe restituire Date o stringa). */
 export function rowDate(row) {
   const v = row.data;
@@ -108,32 +95,4 @@ export function groupBySlot(rows) {
     (map[k] ||= []).push(r);
   }
   return map;
-}
-
-async function scaledIngredients(source, recipeId, persone) {
-  const recipe = await getRecipeWithIngredients(source, recipeId);
-  if (!recipe) throw new Error('Ricetta non trovata');
-  return scaleIngredients(recipe.ingredienti || [], Number(recipe.porzioni) || 1, persone);
-}
-
-/** `ingredienti` (già scalati) = quelli scelti per la spesa; se omesso si usano tutti quelli della ricetta. */
-export async function addMeal(source, settings, { data, pasto, ricettaId, persone = DEFAULT_PERSONS, ingredienti }) {
-  const scaled = ingredienti || await scaledIngredients(source, ricettaId, persone); // fallisce prima di scrivere
-  const row = await source.create('planner', { data, pasto, ricettaId, persone });
-  await addIngredients(source, settings, scaled, originOf(row.id));
-  return row;
-}
-
-/** `keepSelection`: ricetta invariata, si riaggiungono solo gli ingredienti già presenti in spesa. */
-export async function updateMeal(source, settings, id, { ricettaId, persone, keepSelection = false }) {
-  const scaled = await scaledIngredients(source, ricettaId, persone);
-  const [row] = await Promise.all([
-    source.update('planner', id, { ricettaId, persone }),
-    replaceOrigin(source, settings, originOf(id), scaled, { restrictToExisting: keepSelection }),
-  ]);
-  return row;
-}
-
-export async function removeMeal(source, id) {
-  await Promise.all([removeByOrigin(source, originOf(id)), source.delete('planner', id)]);
 }

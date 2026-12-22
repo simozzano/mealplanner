@@ -134,6 +134,7 @@ input, select, textarea { color: inherit; }
   background: var(--primary); color: #fff; font-weight: 600;
 }
 .login-card button:disabled { opacity: .6; }
+.login-card .btn-link { background: none; color: var(--muted, inherit); font-weight: 400; padding: .25rem; text-align: center; text-decoration: underline; }
 
 /* ---------- Scelta utente ---------- */
 .person-list { display: grid; gap: .6rem; }
