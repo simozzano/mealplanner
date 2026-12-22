@@ -80,12 +80,6 @@ input, select, textarea { color: inherit; }
 .nav-icon { display: grid; line-height: 1; }
 .nav-icon svg { width: 1.5rem; height: 1.5rem; }
 .nav-label .full { display: none; }
-/* Su mobile Esci/Reset stanno in alto a destra */
-.nav-footer {
-  position: fixed; top: var(--sat); right: var(--sar);
-  display: flex; font-size: .8rem; color: var(--muted);
-}
-
 /* ---------- Tablet / PC: sidebar ---------- */
 @media (min-width: 768px) {
   .content {
@@ -109,7 +103,6 @@ input, select, textarea { color: inherit; }
   .nav-icon svg { width: 1.3rem; height: 1.3rem; }
   .nav-label .full { display: inline; }
   .nav-label .short { display: none; }
-  .nav-footer { position: static; margin-top: auto; flex-direction: column; }
 }
 
 /* ---------- Login ---------- */

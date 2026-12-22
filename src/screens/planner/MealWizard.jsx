@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'preact/hooks';
+import { usePagedRecipes } from '../../components/usePagedRecipes.js';
 import { RecipeSearch, EMPTY_SEARCH, matchLabel } from '../../components/RecipeSearch.jsx';
 import { formatQuantity } from '../../lib/recipes.js';
 import { MEALS, DEFAULT_PERSONS, toISO } from '../../lib/planner.js';
@@ -10,7 +11,6 @@ import { MEALS, DEFAULT_PERSONS, toISO } from '../../lib/planner.js';
 export function MealWizard({ source, settings, preset, busy, onConfirm, onClose }) {
   const [step, setStep] = useState('recipe'); // recipe | detail | when
   const [search, setSearch] = useState(EMPTY_SEARCH);
-  const [items, setItems] = useState([]); // risultati della ricerca (server)
   const [error, setError] = useState('');
   const [recipe, setRecipe] = useState(null); // ricetta con ingredienti scalati e preparazioni espanse
   const [persone, setPersone] = useState(DEFAULT_PERSONS);
@@ -21,15 +21,8 @@ export function MealWizard({ source, settings, preset, busy, onConfirm, onClose 
 
   const q = search.mode === 'nome' ? search.q : '';
   const terms = search.mode === 'nome' ? [] : search.terms;
-  useEffect(() => {
-    let stale = false;
-    const t = setTimeout(() => {
-      source.recipes({ q, terms })
-        .then((r) => { if (!stale) setItems(r); })
-        .catch((e) => { if (!stale) setError(e.message); });
-    }, q ? 250 : 0);
-    return () => { stale = true; clearTimeout(t); };
-  }, [source, q, terms.join('|')]);
+  const paged = usePagedRecipes(source, { q, terms });
+  const items = paged.items || [];
 
   const [recipeId, setRecipeId] = useState(null);
   const open = (id) => { setRecipe(null); setRecipeId(id); setSkip(new Set()); setStep('detail'); };
@@ -58,7 +51,7 @@ export function MealWizard({ source, settings, preset, busy, onConfirm, onClose 
           <>
             <h2>Scegli la ricetta</h2>
             <RecipeSearch value={search} onChange={setSearch} suggestions={settings.ingredienti.map((i) => i.nome)} />
-            {error && <p class="error">{error}</p>}
+            {(error || paged.error) && <p class="error">{error || paged.error}</p>}
             <ul class="pl-recipes">
               {items.map((it) => {
                 const r = it.recipe;
@@ -75,8 +68,9 @@ export function MealWizard({ source, settings, preset, busy, onConfirm, onClose 
                   </li>
                 );
               })}
-              {!items.length && <li class="muted">Nessuna ricetta trovata</li>}
+              {paged.items && !items.length && <li class="muted">Nessuna ricetta trovata</li>}
             </ul>
+            {paged.hasMore && <button class="rc-btn" disabled={paged.loadingMore} onClick={paged.more}>{paged.loadingMore ? 'Caricamento…' : 'Carica altre'}</button>}
             <div class="pl-actions"><button onClick={onClose}>Annulla</button></div>
           </>
         )}

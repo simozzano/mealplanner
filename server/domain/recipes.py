@@ -128,7 +128,7 @@ def filter_recipes(recipes, index, q='', terms=()):
         items.append({'recipe': recipe, 'matched': matched, 'total': len(names)})
     if not ts:
         return items
-    items = [x for x in items if x['matched'] > 0]
+    items = [x for x in items if x['matched'] == len(ts)]  # tutti gli ingredienti richiesti (AND)
     items.sort(key=lambda x: (-x['matched'], x['total']))
     return items
 

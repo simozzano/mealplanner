@@ -7,11 +7,13 @@ const qs = (params) => {
   return s ? `?${s}` : '';
 };
 
+export const PAGE_SIZE = 20;
+
 /**
  * Client del backend (la logica di ricette, planner e spesa vive sul server).
  * `onUnauthorized` viene chiamata se il server risponde 401 (sessione scaduta o revocata).
  *
- * Ricette:  recipes({kind,q,terms,tipo}) | recipe(id,{persone,flatten}) | saveRecipe(id|null,body) | deleteRecipe(id)
+ * Ricette:  recipes({kind,q,terms,tipo,limit,offset}) | allRecipes(opts) | recipe(id,{persone,flatten}) | saveRecipe(id|null,body) | deleteRecipe(id)
  * Planner:  planner(from,to) | addMeal(body) | updateMeal(id,body) | removeMeal(id) | setSkipped(iso,bool)
  * Spesa:    shopping(view) | addItem(item,view) | editItem(id,patch,view) | deleteItem(id,view) | clearBought(view)
  *           itemDetail(id) | suggest(q);  view = { groupBy, supermercato }
@@ -26,6 +28,8 @@ export function createHttpSource(token, { onUnauthorized } = {}) {
     }
   }
   const id = encodeURIComponent;
+  const recipes = ({ kind = 'ricette', q = '', terms = [], tipo = '', limit = PAGE_SIZE, offset = 0 } = {}) =>
+    call('GET', `/api/recipes${qs({ kind, q, ingredienti: terms.join(','), tipo, limit, offset })}`);
 
   return {
     name: 'http',
@@ -35,8 +39,17 @@ export function createHttpSource(token, { onUnauthorized } = {}) {
     /** Carica un dataURL e restituisce l'URL pubblico della foto. */
     uploadPhoto: (dataUrl) => call('POST', '/api/photos', { dataUrl }).then((r) => r.url),
 
-    recipes: ({ kind = 'ricette', q = '', terms = [], tipo = '' } = {}) =>
-      call('GET', `/api/recipes${qs({ kind, q, ingredienti: terms.join(','), tipo })}`),
+    // Una pagina: { items, total, limit, offset }
+    recipes,
+    /** Tutte le pagine (per i selettori che non possono essere paginati). */
+    allRecipes: async (opts = {}) => {
+      const out = [];
+      for (;;) {
+        const page = await recipes({ ...opts, limit: 100, offset: out.length });
+        out.push(...page.items);
+        if (!page.items.length || out.length >= page.total) return out;
+      }
+    },
     recipe: (rid, { persone, flatten } = {}) =>
       call('GET', `/api/recipes/${id(rid)}${qs({ persone, flatten: flatten ? 'true' : '' })}`),
     saveRecipe: (rid, body) => (rid ? call('PUT', `/api/recipes/${id(rid)}`, body) : call('POST', '/api/recipes', body)),

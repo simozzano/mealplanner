@@ -1,15 +1,14 @@
-import { useState, useMemo } from 'preact/hooks';
+import { useState } from 'preact/hooks';
+import { usePagedRecipes } from '../../components/usePagedRecipes.js';
 import { DEFAULT_PERSONS } from '../../lib/planner.js';
 
-export function MealDialog({ title, recipes, entry, busy, onSave, onDelete, onClose }) {
+export function MealDialog({ title, source, entry, busy, onSave, onDelete, onClose }) {
   const [query, setQuery] = useState('');
   const [recipeId, setRecipeId] = useState(entry ? String(entry.ricettaId) : '');
   const [persone, setPersone] = useState(entry ? Number(entry.persone) || DEFAULT_PERSONS : DEFAULT_PERSONS);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? recipes.filter((r) => String(r.titolo).toLowerCase().includes(q)) : recipes;
-  }, [recipes, query]);
+  const paged = usePagedRecipes(source, { q: query.trim() });
+  const filtered = paged.items || [];
 
   return (
     <div class="pl-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -25,8 +24,9 @@ export function MealDialog({ title, recipes, entry, busy, onSave, onDelete, onCl
               </button>
             </li>
           ))}
-          {!filtered.length && <li class="muted">Nessuna ricetta trovata</li>}
+          {paged.items && !filtered.length && <li class="muted">Nessuna ricetta trovata</li>}
         </ul>
+        {paged.hasMore && <button class="rc-btn" disabled={paged.loadingMore} onClick={paged.more}>{paged.loadingMore ? 'Caricamento…' : 'Carica altre'}</button>}
         <div class="pl-stepper">
           <span>Persone</span>
           <button onClick={() => setPersone(Math.max(1, persone - 1))} aria-label="Meno persone">−</button>

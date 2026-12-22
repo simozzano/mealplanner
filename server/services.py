@@ -6,6 +6,7 @@ Le modifiche alla spesa sono serializzate con un lock di transazione, così due 
 import base64
 import json
 import re
+import time
 
 from fastapi import HTTPException
 
@@ -194,13 +195,45 @@ def _recipes_and_ings(cur):
     return repo.op_list(cur, 'recipes'), repo.op_list(cur, 'recipeIngredients')
 
 
-def recipe_list(cur, kind='ricette', q='', terms=(), tipo=''):
+# Cache in memoria di ricette, indice ingredienti e riassunti: calcolarli a ogni ricerca è lento.
+# Si azzera alle scritture dell'app; la scadenza copre gli inserimenti fatti direttamente via SQL.
+RECIPE_CACHE_TTL = 120
+_recipe_cache = {}
+
+
+def invalidate_recipe_cache():
+    _recipe_cache.clear()
+
+
+def _cached_recipes(cur):
+    c = _recipe_cache.get('v')
+    if c and time.monotonic() - c['t'] < RECIPE_CACHE_TTL:
+        return c
     recipes, ings = _recipes_and_ings(cur)
     index = rc.ingredient_index(recipes, ings)
-    items = rc.filter_recipes(rc.list_recipes(recipes, kind), index, q=q, terms=terms)
+    normalized = rc.list_recipes(recipes, 'all')
+    c = {'t': time.monotonic(), 'recipes': normalized, 'index': index,
+         'summaries': {str(r['id']): rc.summary(r) for r in normalized}}
+    _recipe_cache['v'] = c
+    return c
+
+
+def recipe_list(cur, kind='ricette', q='', terms=(), tipo='', limit=20, offset=0):
+    """Una pagina di ricette: {items, total, limit, offset}; `total` = risultati complessivi del filtro."""
+    c = _cached_recipes(cur)
+    pool = [r for r in c['recipes'] if kind == 'all' or (kind == 'base') == r['base']]
+    items = rc.filter_recipes(pool, c['index'], q=q, terms=terms)
     if tipo and kind != 'base':
         items = [x for x in items if x['recipe'].get('tipo') == tipo]
-    return [{**x, 'recipe': rc.summary(x['recipe'])} for x in items]
+    page = items[offset:offset + limit]
+    return {'items': [{**x, 'recipe': c['summaries'][str(x['recipe']['id'])]} for x in page],
+            'total': len(items), 'limit': limit, 'offset': offset}
+
+
+def recipe_summaries(cur, ids):
+    """id -> {titolo, foto} per arricchire altre viste (es. pasti del planner)."""
+    s = _cached_recipes(cur)['summaries']
+    return {str(i): {'titolo': s[str(i)].get('titolo'), 'foto': s[str(i)].get('foto', '')} for i in ids if str(i) in s}
 
 
 def recipe_get(cur, rid, persone=None, flatten=False):
@@ -298,7 +331,9 @@ def _meal_ingredients(cur, ricetta_id, persone):
 
 def planner_list(cur, start=None, end=None):
     rows = repo.op_list(cur, 'planner')
-    return [r for r in rows if (not start or r['data'][:10] >= start) and (not end or r['data'][:10] <= end)]
+    rows = [r for r in rows if (not start or r['data'][:10] >= start) and (not end or r['data'][:10] <= end)]
+    info = recipe_summaries(cur, {r['ricettaId'] for r in rows if r.get('ricettaId')})
+    return [{**r, 'ricetta': info.get(str(r.get('ricettaId')))} for r in rows]
 
 
 def meal_add(cur, data, pasto, ricetta_id, persone, ingredienti=None):

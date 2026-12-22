@@ -31,7 +31,7 @@ describe('httpSource', () => {
     fetchMock.mockResolvedValue(reply(200, []));
     const src = createHttpSource('t');
     await src.recipes({ kind: 'base', q: '', terms: ['carne', 'riso'] });
-    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/recipes?kind=base&ingredienti=carne%2Criso');
+    expect(fetchMock.mock.calls[0][0]).toBe('http://api.test/api/recipes?kind=base&ingredienti=carne%2Criso&limit=20&offset=0');
     await src.recipe('a/b', { persone: 4, flatten: true });
     expect(fetchMock.mock.calls[1][0]).toBe('http://api.test/api/recipes/a%2Fb?persone=4&flatten=true');
     await src.planner('2026-12-01', '2026-12-14');

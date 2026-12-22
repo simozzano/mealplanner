@@ -17,7 +17,6 @@ export function Planner() {
   const [view, setView] = useState('quindicina');
   const [anchor, setAnchor] = useState(() => new Date());
   const [rows, setRows] = useState([]);
-  const [recipes, setRecipes] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -29,7 +28,6 @@ export function Planner() {
   const withMeals = useMemo(() => datesWithMeals(rows), [rows]);
   const skipped = useMemo(() => datesSkipped(rows), [rows]);
   const slots = useMemo(() => groupBySlot(rows), [rows]);
-  const recipeById = useMemo(() => Object.fromEntries(recipes.map((r) => [String(r.id), r])), [recipes]);
 
   // Si caricano solo i pasti del periodo visualizzato
   const reloadRows = useCallback(async () => {
@@ -40,11 +38,6 @@ export function Planner() {
     }
   }, [source, first, last]);
   useEffect(() => { reloadRows(); }, [reloadRows]);
-
-  // Le ricette cambiano solo dalla sezione Ricette: si caricano una volta sola
-  useEffect(() => {
-    source.recipes().then((r) => setRecipes(r.map((x) => x.recipe))).catch((e) => setError(e.message));
-  }, [source]);
 
   async function run(fn, next = null) {
     if (busyRef.current) return false;
@@ -135,7 +128,7 @@ export function Planner() {
             {dayEntries(ui.iso).length === 0 && <p class="muted">Nessun pasto pianificato.</p>}
             <ul class="pl-recipes">
               {dayEntries(ui.iso).map(({ e, m }) => {
-                const rec = recipeById[String(e.ricettaId)];
+                const rec = e.ricetta;
                 return (
                   <li key={e.id}>
                     <button class="pl-recipe" onClick={() => setUi({ type: 'edit', entry: e, iso: ui.iso })}>
@@ -179,7 +172,7 @@ export function Planner() {
       {ui?.type === 'edit' && (
         <MealDialog
           title={`${MEALS.find((m) => m.key === ui.entry.pasto)?.label} · ${fmtDay(ui.iso)}`}
-          recipes={recipes}
+          source={source}
           entry={ui.entry}
           busy={busy}
           onSave={onEditSave}

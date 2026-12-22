@@ -22,7 +22,7 @@ export function RecipeForm({ id, base, onCancel, onSaved }) {
   const [pasteText, setPasteText] = useState('');
 
   useEffect(() => {
-    source.recipes({ kind: 'base' }).then((r) => setPreps(r.map((x) => x.recipe))).catch(() => {});
+    source.allRecipes({ kind: 'base' }).then((r) => setPreps(r.map((x) => x.recipe))).catch(() => {});
   }, [source]);
 
   useEffect(() => {

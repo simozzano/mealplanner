@@ -74,10 +74,13 @@ class Api(unittest.TestCase):
             'ingredienti': [{'nome': 'Pappardelle', 'quantita': 200, 'unita': 'gr'},
                             {'nome': 'x', 'quantita': 1.5, 'preparazioneId': rag['id']}]})
         self.assertEqual(papp['ingredienti'][1]['nome'], 'Ragù')
-        self.assertEqual([r['recipe']['id'] for r in self.call('GET', '/api/recipes')], [papp['id']])
-        self.assertEqual([r['recipe']['id'] for r in self.call('GET', '/api/recipes?kind=base')], [rag['id']])
+        self.assertEqual([r['recipe']['id'] for r in self.call('GET', '/api/recipes')['items']], [papp['id']])
+        self.assertEqual([r['recipe']['id'] for r in self.call('GET', '/api/recipes?kind=base')['items']], [rag['id']])
         found = self.call('GET', '/api/recipes?ingredienti=carne')
-        self.assertEqual([r['recipe']['id'] for r in found], [papp['id']])
+        self.assertEqual([r['recipe']['id'] for r in found['items']], [papp['id']])
+        self.assertEqual(found['total'], 1)
+        self.assertEqual(self.call('GET', '/api/recipes?ingredienti=carne,zzz')['items'], [])
+        self.assertEqual(self.call('GET', '/api/recipes?limit=1&offset=1')['items'], [])
         flat = self.call('GET', f"/api/recipes/{papp['id']}?persone=4&flatten=true")
         self.assertEqual([(i['nome'], i['quantita']) for i in flat['ingredienti']],
                          [('Pappardelle', 400), ('Carne macinata', 1200)])

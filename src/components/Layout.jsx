@@ -1,4 +1,3 @@
-import { useApp } from '../context.jsx';
 import { useRoute, ROUTES } from '../router.js';
 import { Planner } from '../screens/Planner.jsx';
 import { Shopping } from '../screens/Shopping.jsx';
@@ -19,7 +18,6 @@ const ICONS = {
 const SCREENS = { '/planner': Planner, '/spesa': Shopping, '/ricette': Recipes, '/impostazioni': Settings };
 
 export function Layout() {
-  const { logout } = useApp();
   const path = useRoute();
   const Screen = SCREENS[path];
 
@@ -40,9 +38,6 @@ export function Layout() {
             </li>
           ))}
         </ul>
-        <div class="nav-footer">
-          <button class="btn-link" onClick={logout}>Esci</button>
-        </div>
       </nav>
       <main class="content">
         <Screen />

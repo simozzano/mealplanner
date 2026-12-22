@@ -31,10 +31,13 @@ textarea.rc-input { resize: vertical; }
   padding: .15rem .6rem; border-radius: 999px; color: #1f2933;
 }
 
-.rc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
-@media (min-width: 900px) { .rc-list { grid-template-columns: 1fr 1fr; } }
+.rc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); }
+.rc-list > li { min-width: 0; }
+@media (min-width: 900px) { .rc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rc-more { display: block; margin: 1rem auto; }
+.rc-count { text-align: center; font-size: .8rem; }
 .rc-card {
-  display: flex; gap: .75rem; width: 100%; text-align: left; font: inherit; color: inherit;
+  display: flex; gap: .75rem; width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0; text-align: left; font: inherit; color: inherit;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: .5rem; cursor: pointer;
 }
 .rc-thumb {

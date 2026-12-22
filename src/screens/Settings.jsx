@@ -10,7 +10,7 @@ const THEMES = [
 ];
 
 export function Settings() {
-  const { person, people, switchPerson, saveTheme } = useApp();
+  const { person, people, switchPerson, saveTheme, logout } = useApp();
   const saved = normalizeTheme(person?.theme ?? document.documentElement.dataset.theme);
   const [draft, setDraft] = useState(saved);
   const [busy, setBusy] = useState(false);
@@ -58,6 +58,8 @@ export function Settings() {
           <button class="st-switch" onClick={switchPerson}>Cambia utente</button>
         </>
       )}
+      <h2>Account</h2>
+      <button class="st-switch" onClick={logout}>Esci</button>
       <Loader show={busy} />
     </section>
   );

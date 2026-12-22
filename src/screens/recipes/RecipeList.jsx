@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { useApp } from '../../context.jsx';
+import { usePagedRecipes } from '../../components/usePagedRecipes.js';
 import { RecipeSearch, EMPTY_SEARCH, matchLabel } from '../../components/RecipeSearch.jsx';
 
 export function TypeBadge({ tipo, tipiPasto }) {
@@ -12,8 +13,6 @@ export function RecipeList({ version, kind, onKind, tipiPasto, onOpen, onNew }) 
   const { source, settings } = useApp();
   const [search, setSearch] = useState(EMPTY_SEARCH);
   const [tipo, setTipo] = useState('');
-  const [items, setItems] = useState(null); // null = caricamento
-  const [error, setError] = useState('');
   const [choosing, setChoosing] = useState(false);
 
   const isBaseTab = kind === 'base';
@@ -21,16 +20,9 @@ export function RecipeList({ version, kind, onKind, tipiPasto, onOpen, onNew }) 
   const q = byName ? search.q : '';
   const terms = byName ? [] : search.terms;
 
-  // La ricerca (titolo, ingredienti, tipo) è fatta dal server; il testo digitato è ritardato di 250 ms
-  useEffect(() => {
-    let stale = false;
-    const t = setTimeout(() => {
-      source.recipes({ kind, q, terms, tipo: isBaseTab ? '' : tipo })
-        .then((r) => { if (!stale) { setItems(r); setError(''); } })
-        .catch((e) => { if (!stale) setError(e.message); });
-    }, q ? 250 : 0);
-    return () => { stale = true; clearTimeout(t); };
-  }, [source, version, kind, q, terms.join('|'), tipo]);
+  // La ricerca (titolo, ingredienti, tipo) è fatta dal server, a pagine da 20
+  const { items, total, error, loadingMore, hasMore, more } =
+    usePagedRecipes(source, { kind, q, terms, tipo: isBaseTab ? '' : tipo }, version);
 
   const filtered = items || [];
 
@@ -39,7 +31,7 @@ export function RecipeList({ version, kind, onKind, tipiPasto, onOpen, onNew }) 
   return (
     <>
       <div class="rc-head">
-        <h1>{isBaseTab ? 'Preparazioni base' : 'Ricette'}{items ? ` (${filtered.length})` : ''}</h1>
+        <h1>{isBaseTab ? 'Preparazioni base' : 'Ricette'}{items ? ` (${total})` : ''}</h1>
         <button class="rc-btn rc-primary" onClick={() => setChoosing(true)}>+ Nuova</button>
       </div>
       <div class="rc-tabs" role="tablist">
@@ -86,6 +78,10 @@ export function RecipeList({ version, kind, onKind, tipiPasto, onOpen, onNew }) 
           );
         })}
       </ul>
+      {hasMore && (
+        <button class="rc-btn rc-more" disabled={loadingMore} onClick={more}>{loadingMore ? 'Caricamento…' : 'Carica altre'}</button>
+      )}
+      {items && filtered.length > 0 && <p class="muted rc-count">{filtered.length} di {total}</p>}
 
       {choosing && (
         <div class="rc-overlay" onClick={() => setChoosing(false)}>

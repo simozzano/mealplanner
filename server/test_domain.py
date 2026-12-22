@@ -260,7 +260,11 @@ class Recipes(unittest.TestCase):
         for n in ('pappardelle', 'ragù', 'carne macinata', 'carota'):
             self.assertIn(n, idx['p'])
         items = rc.filter_recipes(rc.list_recipes(RECIPES, 'all'), idx, terms=['carota', 'carne'])
-        self.assertEqual([(x['recipe']['id'], x['matched']) for x in items], [('rag', 2), ('p', 2), ('sof', 1)])
+        self.assertEqual([(x['recipe']['id'], x['matched']) for x in items], [('rag', 2), ('p', 2)])
+        one = rc.filter_recipes(rc.list_recipes(RECIPES, 'all'), idx, terms=['carota'])
+        self.assertIn('sof', [x['recipe']['id'] for x in one])
+        none = rc.filter_recipes(rc.list_recipes(RECIPES, 'all'), idx, terms=['carota', 'zzz'])
+        self.assertEqual(none, [])
         by_title = rc.filter_recipes(rc.list_recipes(RECIPES, 'all'), idx, q='papp')
         self.assertEqual([x['recipe']['id'] for x in by_title], ['p'])
 
