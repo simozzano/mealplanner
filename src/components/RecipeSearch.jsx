@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
  * Ricerca ricette per nome oppure per ingredienti (es. avanzi in frigo).
  * value = { mode: 'nome' | 'ingredienti', q: string, terms: string[] }
  */
-export function RecipeSearch({ value, onChange, suggestions = [], className = '' }) {
+export function RecipeSearch({ value, onChange, suggestions = [], className = '', trailing = null }) {
   const [draft, setDraft] = useState('');
   const set = (patch) => onChange({ ...value, ...patch });
 
@@ -17,8 +17,14 @@ export function RecipeSearch({ value, onChange, suggestions = [], className = ''
   return (
     <div class={`rs ${className}`}>
       <div class="rs-modes">
-        <button class={value.mode === 'nome' ? 'on' : ''} onClick={() => set({ mode: 'nome' })}>Per nome</button>
-        <button class={value.mode === 'ingredienti' ? 'on' : ''} onClick={() => set({ mode: 'ingredienti' })}>Per ingredienti</button>
+        <label class="rs-switch">
+          <span class={value.mode === 'nome' ? 'on' : ''}>Per nome</span>
+          <input type="checkbox" role="switch" checked={value.mode === 'ingredienti'}
+            onChange={(e) => set({ mode: e.currentTarget.checked ? 'ingredienti' : 'nome' })} />
+          <span class="rs-slider" aria-hidden="true" />
+          <span class={value.mode === 'ingredienti' ? 'on' : ''}>Per ingredienti</span>
+        </label>
+        {trailing}
       </div>
       {value.mode === 'nome' ? (
         <input
