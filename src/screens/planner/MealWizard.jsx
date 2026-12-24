@@ -42,7 +42,6 @@ export function MealWizard({ source, settings, preset, busy, onConfirm, onClose 
   const toggle = (n) => setSkip((s) => { const t = new Set(s); if (!t.delete(n)) t.add(n); return t; });
   const allOn = skip.size === 0;
   const setAll = (on) => setSkip(on ? new Set() : new Set(scaled.map((_, n) => n)));
-  const tipo = recipe && settings.tipiPasto.find((t) => t.nome === recipe.tipo);
 
   return (
     <div class="pl-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -79,11 +78,6 @@ export function MealWizard({ source, settings, preset, busy, onConfirm, onClose 
         {step === 'detail' && recipe && (
           <>
             <h2>{recipe.titolo}</h2>
-            {recipe.foto && <img class="pl-hero" src={recipe.foto} alt="" />}
-            <div class="pl-meta">
-              {tipo && <span class="rc-badge" style={{ background: tipo.colore }}>{tipo.nome}</span>}
-              {recipe.fonte && <small class="muted">{recipe.fonte}</small>}
-            </div>
             <div class="pl-stepper">
               <span>Persone</span>
               <button onClick={() => setPersone(Math.max(1, persone - 1))} aria-label="Meno persone">−</button>
@@ -104,13 +98,10 @@ export function MealWizard({ source, settings, preset, busy, onConfirm, onClose 
                 </li>
               ))}
             </ul>
-            <ol class="pl-steps">
-              {recipe.steps.map((s, n) => <li key={n}>{s.testo}</li>)}
-            </ol>
             <div class="pl-actions">
               <button onClick={() => setStep('recipe')} disabled={busy}>Indietro</button>
               {known ? (
-                <button class="primary" disabled={busy} onClick={confirm}>Aggiungi al planner</button>
+                <button class="primary" disabled={busy} onClick={confirm}>Aggiungi al piano</button>
               ) : (
                 <button class="primary" onClick={() => setStep('when')}>Scegli giorno</button>
               )}
@@ -131,7 +122,7 @@ export function MealWizard({ source, settings, preset, busy, onConfirm, onClose 
             </div>
             <div class="pl-actions">
               <button onClick={() => setStep('detail')} disabled={busy}>Indietro</button>
-              <button class="primary" disabled={busy || !iso} onClick={confirm}>Aggiungi al planner</button>
+              <button class="primary" disabled={busy || !iso} onClick={confirm}>Aggiungi al piano</button>
             </div>
           </>
         )}

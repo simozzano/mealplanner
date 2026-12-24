@@ -35,7 +35,8 @@ export function createHttpSource(token, { onUnauthorized } = {}) {
     name: 'http',
     loadSettings: () => call('GET', '/api/settings'),
     people: () => call('GET', '/api/people'),
-    setTheme: (pid, theme) => call('PATCH', `/api/people/${id(pid)}`, { theme }),
+    /** Preferenze dell'utente: { theme?, giorniVisibili?, pastiPianificati? } */
+    savePerson: (pid, patch) => call('PATCH', `/api/people/${id(pid)}`, patch),
     /** Carica un dataURL e restituisce l'URL pubblico della foto. */
     uploadPhoto: (dataUrl) => call('POST', '/api/photos', { dataUrl }).then((r) => r.url),
 

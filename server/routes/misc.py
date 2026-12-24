@@ -15,7 +15,9 @@ protected = APIRouter(prefix='/api', dependencies=[Depends(current_user)])
 
 
 class PersonPatch(BaseModel):
-    theme: str
+    theme: str | None = None
+    giorniVisibili: int | None = None
+    pastiPianificati: list[str] | None = None
 
 
 class Photo(BaseModel):
@@ -37,10 +39,24 @@ def people():
 
 @protected.patch('/people/{pid}')
 def patch_person(pid: str, body: PersonPatch):
-    if body.theme not in ('light', 'dark'):
-        raise HTTPException(400, 'Tema non valido')
+    patch = {}
+    if body.theme is not None:
+        if body.theme not in ('light', 'dark'):
+            raise HTTPException(400, 'Tema non valido')
+        patch['theme'] = body.theme
+    if body.giorniVisibili is not None:
+        if body.giorniVisibili not in (7, 15, 31):
+            raise HTTPException(400, 'Giorni visibili non validi (7, 15 o 31)')
+        patch['giorniVisibili'] = body.giorniVisibili
+    if body.pastiPianificati is not None:
+        pasti = [p for p in dict.fromkeys(body.pastiPianificati) if p]
+        if not pasti or any(p not in services.MEALS for p in pasti):
+            raise HTTPException(400, 'Scegli almeno un pasto valido: ' + ', '.join(services.MEALS))
+        patch['pastiPianificati'] = ','.join(pasti)
+    if not patch:
+        raise HTTPException(400, 'Nessuna impostazione da salvare')
     with db.connection() as conn, conn.cursor() as cur:
-        return repo.op_update(cur, 'appSettings', pid, {'theme': body.theme})
+        return repo.op_update(cur, 'appSettings', pid, patch)
 
 
 @protected.post('/photos')

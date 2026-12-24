@@ -41,35 +41,50 @@ export function shiftWeek(date, delta) {
   return addDays(startOfWeek(date), delta * 7);
 }
 
-export const VIEWS = [
-  { key: 'settimana', label: 'Settimana' },
-  { key: 'quindicina', label: 'Quindicina' },
-  { key: 'mese', label: 'Mese' },
-];
+export const DAY_OPTIONS = [7, 15, 31];
+export const DEFAULT_DAYS = 15;
+export const DEFAULT_PLAN_MEALS = ['pranzo', 'cena'];
+
+/** Preferenze del Piano di una persona: { days: 7|15|31, meals: [chiavi pasto] }. */
+export function planPrefs(person) {
+  const days = Number(person?.giorniVisibili);
+  const meals = String(person?.pastiPianificati || '').split(',').filter((k) => MEALS.some((m) => m.key === k));
+  return { days: DAY_OPTIONS.includes(days) ? days : DEFAULT_DAYS, meals: meals.length ? meals : DEFAULT_PLAN_MEALS };
+}
+
+const range = (first, n) => Array.from({ length: n }, (_, i) => toISO(addDays(first, i)));
 
 /**
- * Giorni del periodo contenente `anchor`. Ritorna { days: [iso|null], first, last }.
- * settimana = 7 giorni da lunedì; quindicina = 14 giorni da lunedì;
- * mese = mese di calendario, con `null` come riempimento iniziale per allinearsi al lunedì.
+ * Giorni del periodo corrente: 7 = settimana (lun-dom), 15 = quindicina del mese (1-15 / 16-fine),
+ * 31 = mese di calendario. Ritorna { days: [iso], first, last }.
  */
-export function periodDays(anchor, view) {
-  if (view === 'mese') {
-    const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-    const n = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
-    const pad0 = (first.getDay() + 6) % 7;
-    const days = [...Array(pad0).fill(null), ...Array.from({ length: n }, (_, i) => toISO(addDays(first, i)))];
-    return { days, first: days[pad0], last: days[days.length - 1] };
+export function periodFor(anchor, size) {
+  let start;
+  let n;
+  if (size === 7) {
+    start = startOfWeek(anchor);
+    n = 7;
+  } else if (size === 15) {
+    const first = anchor.getDate() <= 15;
+    start = new Date(anchor.getFullYear(), anchor.getMonth(), first ? 1 : 16);
+    n = first ? 15 : new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate() - 15;
+  } else {
+    start = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+    n = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
   }
-  const start = startOfWeek(anchor);
-  const n = view === 'quindicina' ? 14 : 7;
-  const days = Array.from({ length: n }, (_, i) => toISO(addDays(start, i)));
+  const days = range(start, n);
   return { days, first: days[0], last: days[n - 1] };
 }
 
-/** Sposta l'ancora di un periodo (settimana, 2 settimane o mese). */
-export function shiftPeriod(anchor, view, delta) {
-  if (view === 'mese') return new Date(anchor.getFullYear(), anchor.getMonth() + delta, 1);
-  return addDays(startOfWeek(anchor), delta * (view === 'quindicina' ? 14 : 7));
+/** Un'ancora nel periodo precedente (-1) o successivo (+1). */
+export function shiftPeriod(anchor, size, delta) {
+  if (size === 7) return addDays(startOfWeek(anchor), delta * 7);
+  const y = anchor.getFullYear();
+  const m = anchor.getMonth();
+  if (size === 31) return new Date(y, m + delta, 1);
+  const firstHalf = anchor.getDate() <= 15;
+  if (delta > 0) return firstHalf ? new Date(y, m, 16) : new Date(y, m + 1, 1);
+  return firstHalf ? new Date(y, m - 1, 16) : new Date(y, m, 1);
 }
 
 /** Una giornata saltata è una riga Planner con pasto = 'saltato' (nessuna ricetta, nessun ingrediente). */
@@ -95,4 +110,15 @@ export function groupBySlot(rows) {
     (map[k] ||= []).push(r);
   }
   return map;
+}
+
+/**
+ * Stato di un giorno rispetto ai pasti da pianificare `required` (chiavi):
+ * 'skip' giornata saltata, 'ok' tutti i pasti, 'partial' solo alcuni, 'empty' nessuno.
+ */
+export function dayStatus(iso, { skipped, slots }, required) {
+  if (skipped.has(iso)) return 'skip';
+  const have = required.filter((p) => slots[`${iso}|${p}`]?.length).length;
+  if (required.length && have === required.length) return 'ok';
+  return have ? 'partial' : 'empty';
 }

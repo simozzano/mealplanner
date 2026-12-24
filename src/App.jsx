@@ -70,11 +70,22 @@ export function App() {
   // Il tema segue la persona scelta
   useEffect(() => { if (person) applyTheme(person.theme); }, [person?.id, person?.theme]);
 
+  // Salva le preferenze della persona scelta (aggiornamento immediato in locale, annullato se il server rifiuta)
+  async function savePrefs(patch) {
+    if (!person) return;
+    const merge = (p) => setSession((s) => ({ ...s, people: s.people.map((x) => (x.id === person.id ? { ...x, ...p } : x)) }));
+    const before = { theme: person.theme, giorniVisibili: person.giorniVisibili, pastiPianificati: person.pastiPianificati };
+    merge({ ...patch, ...(patch.pastiPianificati ? { pastiPianificati: patch.pastiPianificati.join(',') } : {}) });
+    try {
+      await session.source.savePerson(person.id, patch);
+    } catch (e) {
+      merge(before);
+      throw e;
+    }
+  }
   async function saveTheme(theme) {
     const t = applyTheme(theme);
-    if (!person) return;
-    await session.source.setTheme(person.id, t);
-    setSession((s) => ({ ...s, people: s.people.map((p) => (p.id === person.id ? { ...p, theme: t } : p)) }));
+    await savePrefs({ theme: t });
   }
 
   if (boot === 'loading') return <Splash />;
@@ -101,6 +112,7 @@ export function App() {
     people,
     switchPerson: () => setPersonId(null),
     saveTheme,
+    savePrefs,
   };
 
   return (

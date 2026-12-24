@@ -1,20 +1,24 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks';
 import { useApp } from '../context.jsx';
 import {
-  MEALS, VIEWS, periodDays, shiftPeriod, parseISO, toISO, groupBySlot, datesWithMeals, datesSkipped,
+  MEALS, planPrefs, periodFor, shiftPeriod, dayStatus, parseISO, toISO, groupBySlot, datesSkipped,
 } from '../lib/planner.js';
 import { Loader } from '../components/Loader.jsx';
 import { MealDialog } from './planner/MealDialog.jsx';
 import { MealWizard } from './planner/MealWizard.jsx';
 import '../styles/planner.css';
 
-const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtDay = (iso) => parseISO(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
 const fmtLong = (iso) => parseISO(iso).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
+const STATUS_LABEL = {
+  ok: 'tutti i pasti pianificati', partial: 'alcuni pasti pianificati', empty: 'nessun pasto pianificato', skip: 'giornata saltata',
+};
+
 export function Planner() {
-  const { source, settings } = useApp();
-  const [view, setView] = useState('quindicina');
+  const { source, settings, person } = useApp();
+  const prefs = planPrefs(person);
   const [anchor, setAnchor] = useState(() => new Date());
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
@@ -23,9 +27,8 @@ export function Planner() {
   // null | {type:'day', iso} | {type:'wizard', preset} | {type:'edit', entry, iso}
   const [ui, setUi] = useState(null);
 
-  const { days, first, last } = useMemo(() => periodDays(anchor, view), [anchor, view]);
+  const { days, first, last } = useMemo(() => periodFor(anchor, prefs.days), [anchor, prefs.days]);
   const today = toISO(new Date());
-  const withMeals = useMemo(() => datesWithMeals(rows), [rows]);
   const skipped = useMemo(() => datesSkipped(rows), [rows]);
   const slots = useMemo(() => groupBySlot(rows), [rows]);
 
@@ -38,6 +41,12 @@ export function Planner() {
     }
   }, [source, first, last]);
   useEffect(() => { reloadRows(); }, [reloadRows]);
+
+  // Il giorno corrente deve essere visibile all'apertura (e quando si torna al periodo corrente)
+  const todayRef = useRef(null);
+  useEffect(() => {
+    todayRef.current?.scrollIntoView({ block: 'center', inline: 'center' });
+  }, [first, last]);
 
   async function run(fn, next = null) {
     if (busyRef.current) return false;
@@ -73,48 +82,46 @@ export function Planner() {
   const skipDirty = (iso) => skipDraft?.iso === iso && skipDraft.value !== skipped.has(iso);
   const onEditDelete = () => run(() => source.removeMeal(ui.entry.id), { type: 'day', iso: ui.iso });
 
-  const label = view === 'mese'
-    ? anchor.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })
-    : `${fmtDay(first)} – ${fmtDay(last)}`;
+  const label = `${fmtDay(first)} – ${fmtDay(last)}`;
+  const statusCtx = { skipped, slots };
 
   const dayEntries = (iso) => MEALS.flatMap((m) => (slots[`${iso}|${m.key}`] || []).map((e) => ({ e, m })));
 
   return (
-    <section class="planner" style={{ '--rows': Math.ceil(days.length / 7) }}>
+    <section class="planner">
       <div class="pl-head">
         <h1>Piano</h1>
-        <button class="pl-primary" onClick={() => setUi({ type: 'wizard', preset: {} })}>+ Aggiungi</button>
-      </div>
-      <div class="pl-views" role="tablist">
-        {VIEWS.map((v) => (
-          <button key={v.key} class={view === v.key ? 'on' : ''} onClick={() => { setView(v.key); setAnchor(new Date()); }}>
-            {v.label}
-          </button>
-        ))}
-      </div>
-      <div class="pl-nav">
-        <button onClick={() => setAnchor(shiftPeriod(anchor, view, -1))} aria-label="Periodo precedente">‹</button>
-        <button onClick={() => setAnchor(new Date())}>Oggi</button>
-        <button onClick={() => setAnchor(shiftPeriod(anchor, view, 1))} aria-label="Periodo successivo">›</button>
-        <span class="pl-range">{label}</span>
+        <div class="pl-nav">
+          <button onClick={() => setAnchor(shiftPeriod(anchor, prefs.days, -1))} aria-label="Periodo precedente">‹</button>
+          <button class="pl-range" onClick={() => setAnchor(new Date())} aria-label="Torna a oggi">{label}</button>
+          <button onClick={() => setAnchor(shiftPeriod(anchor, prefs.days, 1))} aria-label="Periodo successivo">›</button>
+        </div>
+        <button class="pl-add" onClick={() => setUi({ type: 'wizard', preset: {} })} aria-label="Aggiungi pasto">+</button>
       </div>
       {error && <p class="error">{error}</p>}
 
-      <div class="pl-grid">
-        {WEEKDAYS.map((d) => <div class="pl-wd" key={d}>{d}</div>)}
-        {days.map((iso, i) => iso ? (
-          <button
-            key={iso}
-            class={`pl-sq${iso === today ? ' is-today' : ''}`}
-            onClick={() => setUi({ type: 'day', iso })}
-            aria-label={`${fmtLong(iso)}: ${skipped.has(iso) ? 'giornata saltata' : withMeals.has(iso) ? 'pasti pianificati' : 'nessun pasto'}`}
-          >
-            <span class="pl-num">{parseISO(iso).getDate()}</span>
-            {view !== 'mese' && <span class="pl-mon">{parseISO(iso).toLocaleDateString('it-IT', { month: 'short' })}</span>}
-            <span class={`pl-bar ${skipped.has(iso) ? 'skip' : withMeals.has(iso) ? 'ok' : 'empty'}`} />
-          </button>
-        ) : <div key={`pad${i}`} />)}
-      </div>
+      <ul class="pl-days">
+        {days.map((iso) => {
+          const status = dayStatus(iso, statusCtx, prefs.meals);
+          const d = parseISO(iso);
+          return (
+            <li key={iso}>
+              <button
+                ref={iso === today ? todayRef : null}
+                class={`pl-day${iso === today ? ' is-today' : ''}`}
+                onClick={() => setUi({ type: 'day', iso })}
+                aria-label={`${fmtLong(iso)}: ${STATUS_LABEL[status]}`}
+              >
+                <span class={`pl-dot ${status}`}>{d.getDate()}</span>
+                <span class="pl-day-text">
+                  <strong>{cap(d.toLocaleDateString('it-IT', { weekday: 'long' }))}</strong>
+                  <small>{cap(d.toLocaleDateString('it-IT', { month: 'long' }))}</small>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
 
       {ui?.type === 'day' && (
         <div class="pl-overlay" onClick={(e) => e.target === e.currentTarget && closeDay()}>

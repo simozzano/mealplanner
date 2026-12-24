@@ -32,6 +32,8 @@ ENTITIES = {
     }),
     'appSettings': ('impostazioni_app', {
         'persona': TEXT, 'theme': TEXT,
+        'giorniVisibili': NUM,      # giorni mostrati nel Piano: 7, 15 o 31
+        'pastiPianificati': TEXT,   # pasti da pianificare ogni giorno (chiavi separate da virgola)
     }),
     'categories': ('impostazioni_categorie', {'nome': TEXT, 'emoji': TEXT}),
     'ingredients': ('impostazioni_ingredienti', {'nome': TEXT, 'categoria': TEXT, 'emoji': TEXT}),
