@@ -32,6 +32,7 @@ export function Settings() {
 
   return (
     <section class="st">
+      <a class="st-back" href="#/riepilogo">‹ Riepilogo</a>
       <h1>Impostazioni</h1>
       {person && <p class="muted">Utente: <strong>{person.persona}</strong></p>}
 

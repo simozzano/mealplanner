@@ -82,7 +82,7 @@ export function Planner() {
   return (
     <section class="planner" style={{ '--rows': Math.ceil(days.length / 7) }}>
       <div class="pl-head">
-        <h1>Planner</h1>
+        <h1>Piano</h1>
         <button class="pl-primary" onClick={() => setUi({ type: 'wizard', preset: {} })}>+ Aggiungi</button>
       </div>
       <div class="pl-views" role="tablist">

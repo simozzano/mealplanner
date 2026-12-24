@@ -4,3 +4,4 @@
 .st-themes button.on, .st-actions .primary { background: var(--primary); color: #fff; border-color: var(--primary); }
 .st-actions { display: flex; gap: .5rem; margin-top: .75rem; }
 .st button:disabled { opacity: .5; }
+.st-back { display: inline-block; color: var(--primary); text-decoration: none; margin-bottom: .5rem; }

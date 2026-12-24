@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'preact/hooks';
 
+// Voci della barra di navigazione
 export const ROUTES = [
-  { path: '/planner', label: 'Planner', icon: '📅' },
-  { path: '/spesa', label: 'Lista della Spesa', short: 'Spesa', icon: '🛒' },
-  { path: '/ricette', label: 'Ricette', icon: '🍳' },
-  { path: '/impostazioni', label: 'Impostazioni', short: 'Impost.', icon: '⚙️' },
+  { path: '/riepilogo', label: 'Riepilogo' },
+  { path: '/piano', label: 'Piano' },
+  { path: '/ricette', label: 'Ricette' },
+  { path: '/spesa', label: 'Spesa' },
 ];
-export const DEFAULT_ROUTE = '/planner';
+// Schermate raggiungibili ma fuori dalla barra
+const HIDDEN = ['/impostazioni'];
+export const DEFAULT_ROUTE = '/riepilogo';
 
 const current = () => {
   const p = window.location.hash.replace(/^#/, '') || DEFAULT_ROUTE;
-  return ROUTES.some((r) => r.path === p) ? p : DEFAULT_ROUTE;
+  return HIDDEN.includes(p) || ROUTES.some((r) => r.path === p) ? p : DEFAULT_ROUTE;
 };
 
 /** Router a hash minimale: restituisce il path corrente. */

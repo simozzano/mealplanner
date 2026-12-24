@@ -1,4 +1,5 @@
 import { useRoute, ROUTES } from '../router.js';
+import { Summary } from '../screens/Summary.jsx';
 import { Planner } from '../screens/Planner.jsx';
 import { Shopping } from '../screens/Shopping.jsx';
 import { Recipes } from '../screens/Recipes.jsx';
@@ -9,13 +10,13 @@ const svg = (children) => (
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{children}</svg>
 );
 const ICONS = {
-  '/planner': svg(<><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>),
+  '/riepilogo': svg(<><path d="M3.5 11 12 4l8.5 7" /><path d="M5.5 9.5V20h13V9.5" /><path d="M10 20v-5.5h4V20" /></>),
+  '/piano': svg(<><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>),
   '/spesa': svg(<><path d="M3 4h2.5l2 11h10l2-8H7" /><circle cx="9" cy="19.5" r="1" /><circle cx="17" cy="19.5" r="1" /></>),
   '/ricette': svg(<><path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2zM12 6.5v13" /></>),
-  '/impostazioni': svg(<><circle cx="12" cy="12" r="3" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></>),
 };
 
-const SCREENS = { '/planner': Planner, '/spesa': Shopping, '/ricette': Recipes, '/impostazioni': Settings };
+const SCREENS = { '/riepilogo': Summary, '/piano': Planner, '/spesa': Shopping, '/ricette': Recipes, '/impostazioni': Settings };
 
 export function Layout() {
   const path = useRoute();
