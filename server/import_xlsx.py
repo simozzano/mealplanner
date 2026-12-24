@@ -9,6 +9,7 @@ Si rifiuta di scrivere se le tabelle contengono già dati, a meno di --wipe (che
 Gli id originali (r1, i1, uuid...) vengono conservati, così i riferimenti ricettaId restano validi.
 """
 import os
+import envfile  # noqa: F401  (carica .env.<APP_ENV>)
 import sys
 from datetime import date, datetime
 

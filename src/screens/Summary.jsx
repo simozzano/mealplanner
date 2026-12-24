@@ -15,7 +15,9 @@ export function Summary() {
   const { source, person } = useApp();
   const [rows, setRows] = useState(null);
   const [recipeCount, setRecipeCount] = useState(null);
+  const [baseCount, setBaseCount] = useState(null);
   const [cartCount, setCartCount] = useState(null);
+  const [dayOpen, setDayOpen] = useState(null); // iso del giorno aperto nella modale
   const [error, setError] = useState('');
   const [kcalOpen, setKcalOpen] = useState(false);
 
@@ -26,11 +28,13 @@ export function Summary() {
     const fail = (e) => { if (!stale) setError(e.message); };
     source.planner(toISO(now), toISO(addDays(now, 1))).then(ok(setRows)).catch(fail);
     source.recipes({ limit: 1 }).then(ok((p) => setRecipeCount(p.total))).catch(fail);
+    source.recipes({ kind: 'base', limit: 1 }).then(ok((p) => setBaseCount(p.total))).catch(fail);
     source.shopping().then(ok((s) => setCartCount(s.count - s.boughtCount))).catch(fail);
     return () => { stale = true; };
   }, [source]);
 
   const days = useMemo(() => (rows ? todayAndTomorrow(rows) : null), [rows]);
+  const openDay = days?.find((d) => d.iso === dayOpen);
   const status = kcalStatus(KCAL.taken, KCAL.target);
   const go = (path) => { window.location.hash = path; };
 
@@ -54,7 +58,7 @@ export function Summary() {
         <h2>Oggi e domani</h2>
         {!days && !error && <p class="muted">Caricamento…</p>}
         {days && days.map((d) => (
-          <div class="sm-day" key={d.iso}>
+          <button class="sm-day" key={d.iso} onClick={() => setDayOpen(d.iso)} aria-label={`Dettaglio ${d.label}`}>
             <div class="sm-day-name"><strong>{d.label}</strong><small>{d.short}</small></div>
             <ul class="sm-meals">
               {d.meals.map((m) => (
@@ -62,7 +66,7 @@ export function Summary() {
               ))}
               {!d.meals.length && <li class="muted">{d.skipped ? 'Giornata saltata' : 'Nessun pasto pianificato'}</li>}
             </ul>
-          </div>
+          </button>
         ))}
       </div>
       <button class="sm-link" onClick={() => go('/piano')}>Vai al piano <Chevron /></button>
@@ -76,7 +80,10 @@ export function Summary() {
             <p class="sm-na">non disponibile</p>
           )}
         </button>
-        <div class="sm-card sm-tile sm-empty" aria-hidden="true" />
+        <button class="sm-card sm-tile" onClick={() => go('/spesa')}>
+          <h2>Spesa <Chevron /></h2>
+          <p class="sm-num">{cartCount ?? '–'}</p>
+        </button>
       </div>
 
       <div class="sm-grid">
@@ -84,11 +91,33 @@ export function Summary() {
           <h2>Ricette <Chevron /></h2>
           <p class="sm-num">{recipeCount ?? '–'}</p>
         </button>
-        <button class="sm-card sm-tile" onClick={() => go('/spesa')}>
-          <h2>Spesa <Chevron /></h2>
-          <p class="sm-num">{cartCount ?? '–'}</p>
+        <button class="sm-card sm-tile" onClick={() => { sessionStorage.setItem('mp_recipes_kind', 'base'); go('/ricette'); }}>
+          <h2>Preparazioni base <Chevron /></h2>
+          <p class="sm-num">{baseCount ?? '–'}</p>
         </button>
       </div>
+
+      {openDay && (
+        <div class="sm-overlay" onClick={(e) => e.target === e.currentTarget && setDayOpen(null)}>
+          <div class="sm-modal" role="dialog" aria-modal="true" aria-label={`Pasti: ${openDay.label}`}>
+            <h2>{openDay.label} · {openDay.short}</h2>
+            {!openDay.meals.length && <p class="muted">{openDay.skipped ? 'Giornata saltata' : 'Nessun pasto pianificato'}</p>}
+            <ul class="sm-detail">
+              {openDay.meals.map((m) => (
+                <li key={m.id}>
+                  {m.foto ? <img class="sm-thumb" src={m.foto} alt="" /> : <span class="sm-thumb sm-thumb-empty">🍽️</span>}
+                  <div>
+                    <span class="sm-pill">{m.pasto}</span>
+                    <strong class="sm-detail-title">{m.titolo}</strong>
+                    {m.persone ? <small class="muted">👥 {m.persone}</small> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button class="sm-close" onClick={() => setDayOpen(null)}>Chiudi</button>
+          </div>
+        </div>
+      )}
 
       {kcalOpen && (
         <div class="sm-overlay" onClick={(e) => e.target === e.currentTarget && setKcalOpen(false)}>

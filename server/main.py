@@ -8,8 +8,11 @@ Variabili d'ambiente:
   PUBLIC_URL     URL pubblico di questo servizio, usato negli URL delle foto
   TOKEN_DAYS     durata della sessione in giorni (default 180)
   ENABLE_DOCS    1 = espone /docs e /openapi.json (per generare i client)
+  APP_ENV        ambiente (default development): in locale carica server/.env.<APP_ENV>; le variabili
+                 già impostate (es. su Render) hanno la precedenza
 """
 import os
+import envfile  # noqa: F401  (carica .env.<APP_ENV>: va prima di auth/db)
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException

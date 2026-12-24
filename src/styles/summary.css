@@ -1,15 +1,20 @@
 .sm h1 { font-size: 2rem; margin: 0; letter-spacing: -.02em; }
-.sm-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+.sm-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3rem; }
 .sm-sub { margin: .1rem 0 0; color: var(--muted); font-size: .95rem; }
 .sm-user { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--surface); color: var(--primary);
   display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 
 .sm-card { background: var(--surface); border-radius: 20px; padding: 1rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); border: 0;
   text-align: left; width: 100%; display: block; }
-.sm-card h2 { font-size: 1rem; margin: 0 0 .6rem; }
+.sm-card h2 { font-size: 1rem; margin: 0 0 .6rem; text-align: right; }
 .sm-chev { color: var(--muted); font-weight: 400; }
-.sm-day { display: flex; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--border); }
+.sm-day { display: flex; gap: .75rem; padding: .6rem 0; border: 0; border-top: 1px solid var(--border); background: none; width: 100%; text-align: left; cursor: pointer; }
 .sm-day:first-of-type { border-top: 0; }
+.sm-detail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.sm-detail li { display: flex; gap: .75rem; align-items: center; }
+.sm-detail li > div { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; min-width: 0; }
+.sm-thumb { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; background: var(--thumb-bg); }
+.sm-thumb-empty { display: grid; place-items: center; }
 .sm-day-name { width: 4.5rem; flex: none; display: flex; flex-direction: column; }
 .sm-day-name small { color: var(--muted); }
 .sm-meals { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .4rem; }
@@ -21,7 +26,6 @@
 .sm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: .75rem; }
 .sm-tile { min-height: 110px; cursor: pointer; }
 .sm-tile h2 { font-size: .85rem; color: var(--muted); font-weight: 600; }
-.sm-empty { cursor: default; }
 .sm-num { font-size: 2rem; font-weight: 700; margin: 0; }
 .sm-na { color: var(--muted); margin: 0; font-size: .9rem; }
 .sm-kcal { font-size: 1.6rem; font-weight: 700; margin: 0; }

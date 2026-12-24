@@ -44,7 +44,8 @@ Sviluppo locale:
 cd server
 python -m venv .venv && .venv\Scripts\activate
 pip install -r requirements.txt
-# imposta DATABASE_URL, JWT_SECRET, ... (vedi .env.example)
+# copia .env.example in server/.env.development e compilalo (database di test): viene caricato da solo.
+# APP_ENV=production carica .env.production; le variabili già impostate nella shell hanno la precedenza.
 uvicorn main:app --reload --port 8000
 python -m unittest discover -s .          # test senza database
 ```

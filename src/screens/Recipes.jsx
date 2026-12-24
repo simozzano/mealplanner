@@ -10,7 +10,12 @@ import '../styles/recipes.css';
 export function Recipes() {
   const { settings } = useApp();
   const [view, setView] = useState({ mode: 'list' });
-  const [kind, setKind] = useState('ricette'); // scheda del ricettario: 'ricette' | 'base'
+  const [kind, setKind] = useState(() => {
+    // il Riepilogo può aprire direttamente la scheda delle preparazioni base
+    const k = sessionStorage.getItem('mp_recipes_kind');
+    sessionStorage.removeItem('mp_recipes_kind');
+    return k === 'base' ? 'base' : 'ricette';
+  }); // scheda del ricettario: 'ricette' | 'base'
   const [version, setVersion] = useState(0); // cambia a ogni modifica: l'elenco si ricarica
 
   const go = (v) => { window.scrollTo(0, 0); setView(v); };

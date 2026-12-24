@@ -32,6 +32,8 @@ export function todayAndTomorrow(rows, now = new Date()) {
         id: r.id,
         pasto: MEALS.find((m) => m.key === r.pasto)?.label || r.pasto,
         titolo: r.ricetta?.titolo || 'Ricetta eliminata',
+        foto: r.ricetta?.foto || '',
+        persone: r.persone,
       }));
     return {
       ...d,

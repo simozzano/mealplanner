@@ -6,5 +6,7 @@ dist
 ._*
 .neon
 .env.local
+server/.env.*
+!server/.env.example
 __pycache__/
 *.pyc
