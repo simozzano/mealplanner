@@ -1,10 +1,23 @@
+.st-overlay { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .4); display: flex; align-items: flex-end; justify-content: center; }
+.st-sheet {
+  background: var(--bg); width: 100%; max-width: 520px; height: 92dvh; display: flex; flex-direction: column;
+  border-radius: 20px 20px 0 0; padding: 1.25rem calc(1.25rem + var(--sar)) 0 calc(1.25rem + var(--sal));
+}
+@media (min-width: 768px) { .st-overlay { align-items: center; } .st-sheet { height: min(720px, 90dvh); border-radius: 20px; } }
+.st-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: 3rem; flex: none; }
+.st h1 { font-size: 2rem; margin: 0; letter-spacing: -.02em; }
+.st-user { margin: .1rem 0 0; font-size: .95rem; }
+.st-head-actions { display: flex; gap: .5rem; }
+.st-round { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text);
+  display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.st-save { background: var(--primary); color: #fff; }
+.st-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(1.5rem + var(--sab)); }
+.st-body > h2:first-child, .st-body > .error + h2 { margin-top: 0; }
 .st h2 { font-size: 1rem; margin: 1.25rem 0 .5rem; color: var(--muted); }
 .st-themes { display: flex; gap: .5rem; flex-wrap: wrap; }
-.st-themes button, .st-actions button, .st-switch { padding: .55rem 1rem; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; min-height: 40px; }
-.st-themes button.on, .st-actions .primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-.st-actions { display: flex; gap: .5rem; margin-top: .75rem; }
+.st-themes button, .st-switch { padding: .55rem 1rem; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; min-height: 40px; }
+.st-themes button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
 .st button:disabled { opacity: .5; }
-.st-back { display: inline-block; color: var(--primary); text-decoration: none; margin-bottom: .5rem; }
 .st-checks { display: flex; flex-direction: column; gap: .25rem; }
 .st-checks label { display: flex; align-items: center; gap: .6rem; padding: .45rem 0; }
 .st-checks input { width: 1.25rem; height: 1.25rem; accent-color: var(--primary); }

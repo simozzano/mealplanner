@@ -7,13 +7,11 @@ export const ROUTES = [
   { path: '/ricette', label: 'Ricette' },
   { path: '/spesa', label: 'Spesa' },
 ];
-// Schermate raggiungibili ma fuori dalla barra
-const HIDDEN = ['/impostazioni'];
 export const DEFAULT_ROUTE = '/riepilogo';
 
 const current = () => {
   const p = window.location.hash.replace(/^#/, '') || DEFAULT_ROUTE;
-  return HIDDEN.includes(p) || ROUTES.some((r) => r.path === p) ? p : DEFAULT_ROUTE;
+  return ROUTES.some((r) => r.path === p) ? p : DEFAULT_ROUTE;
 };
 
 /** Router a hash minimale: restituisce il path corrente. */

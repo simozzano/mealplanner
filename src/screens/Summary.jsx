@@ -3,6 +3,7 @@ import { useApp } from '../context.jsx';
 import { FITNESS_URL } from '../config.js';
 import { headerDate, todayAndTomorrow, kcalStatus } from '../lib/summary.js';
 import { addDays, toISO } from '../lib/planner.js';
+import { Settings } from './Settings.jsx';
 import '../styles/summary.css';
 
 const Chevron = () => <span class="sm-chev" aria-hidden="true">›</span>;
@@ -20,6 +21,7 @@ export function Summary() {
   const [dayOpen, setDayOpen] = useState(null); // iso del giorno aperto nella modale
   const [error, setError] = useState('');
   const [kcalOpen, setKcalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     const now = new Date();
@@ -45,7 +47,7 @@ export function Summary() {
           <h1>Riepilogo</h1>
           <p class="sm-sub">{headerDate()}</p>
         </div>
-        <button class="sm-user" aria-label={`Impostazioni${person ? ` (${person.persona})` : ''}`} onClick={() => go('/impostazioni')}>
+        <button class="sm-user" aria-label={`Impostazioni${person ? ` (${person.persona})` : ''}`} onClick={() => setSettingsOpen(true)}>
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
@@ -96,6 +98,8 @@ export function Summary() {
           <p class="sm-num">{baseCount ?? '–'}</p>
         </button>
       </div>
+
+      {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
 
       {openDay && (
         <div class="sm-overlay" onClick={(e) => e.target === e.currentTarget && setDayOpen(null)}>
