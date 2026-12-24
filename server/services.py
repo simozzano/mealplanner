@@ -151,7 +151,7 @@ def shopping_view(cur, group_by='categoria', market=''):
     markets = list(dict.fromkeys(
         [s['nome'] for s in settings['supermercati']] + [r['supermercato'] for r in items if r.get('supermercato')]))
     return {
-        'groups': sp.group_items(visible, settings, group_by),
+        'groups': sp.group_nested(visible, settings) if group_by == 'nested' else sp.group_items(visible, settings, group_by),
         'boughtCount': sum(1 for r in items if r['acquistato']),
         'markets': markets,
         'count': len(items),

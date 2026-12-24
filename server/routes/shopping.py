@@ -35,7 +35,7 @@ def _view(cur, group_by, supermercato):
 
 @router.get('')
 def get_shopping(groupBy: str = 'categoria', supermercato: str = ''):
-    """Voci raggruppate per categoria o supermercato (nell'ordine delle impostazioni), con contatori."""
+    """Voci raggruppate per categoria o supermercato, oppure `nested` (supermercato > categoria), con contatori."""
     with db.connection() as conn, conn.cursor() as cur:
         return _view(cur, groupBy, supermercato)
 

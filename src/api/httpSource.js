@@ -15,7 +15,7 @@ export const PAGE_SIZE = 20;
  *
  * Ricette:  recipes({kind,q,terms,tipo,limit,offset}) | allRecipes(opts) | recipe(id,{persone,flatten}) | saveRecipe(id|null,body) | deleteRecipe(id)
  * Planner:  planner(from,to) | addMeal(body) | updateMeal(id,body) | removeMeal(id) | setSkipped(iso,bool)
- * Spesa:    shopping(view) | addItem(item,view) | editItem(id,patch,view) | deleteItem(id,view) | clearBought(view)
+ * Spesa:    shopping(view) | addItem(item,view) | editItem(id,patch,view) | deleteItem(id,view) | clearBought(view)   (view.groupBy: categoria | supermercato | nested)
  *           itemDetail(id) | suggest(q);  view = { groupBy, supermercato }
  */
 export function createHttpSource(token, { onUnauthorized } = {}) {

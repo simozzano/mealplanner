@@ -187,6 +187,12 @@ def search_past(q, settings, history, exclude_names=(), limit=6):
     return out[:limit]
 
 
+def group_nested(rows, settings):
+    """Supermercato -> categoria -> voci: [{key, categories: [{key, items}]}] (ordine delle impostazioni)."""
+    return [{'key': m['key'], 'categories': group_items(m['items'], settings, 'categoria')}
+            for m in group_items(rows, settings, 'supermercato')]
+
+
 def group_items(rows, settings, by='categoria'):
     """Raggruppa per categoria (o supermercato) seguendo l'ordine delle impostazioni; ignote in coda."""
     groups = {}

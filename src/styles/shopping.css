@@ -43,3 +43,28 @@
 .sp-info-list li:last-child { border-bottom: 0; }
 .sp-info-what { display: flex; flex-direction: column; min-width: 0; }
 .sp-info-what small { color: var(--muted); }
+
+/* ---------- Spesa: intestazione fissa, scorre solo il contenuto ---------- */
+.sp-screen { display: flex; flex-direction: column; height: calc(100dvh - 2rem - var(--sat) - var(--tabbar-h) - var(--sab)); min-height: 360px; }
+@media (min-width: 768px) { .sp-screen { height: calc(100dvh - 4rem); } }
+.sp-fixed { flex: none; }
+.sp-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: .5rem; }
+.sp-h1 { font-size: 2rem; margin: 0; letter-spacing: -.02em; }
+.sp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: 3rem; }
+.sp-sub-title { margin: .1rem 0 0; color: var(--muted); font-size: .95rem; }
+.sp-plus { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--surface); color: var(--primary);
+  display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); flex: none; }
+.sp-screen .sp-bar { margin: 0 0 .75rem; }
+.sp-toolbar { justify-content: space-between; flex-wrap: nowrap; }
+.sp-bar .sp-eraser { border: 0; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); border-radius: 20px; }
+.sp-market { margin-bottom: 1.5rem; }
+.sp-market-name { font-size: 1.15rem; margin: 0 0 .5rem; }
+.sp-group h3 { font-size: .95rem; margin: 0 0 .4rem; color: var(--muted); }
+.sp-cats { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.sp-cat { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; padding: .8rem 1rem; border: 0; background: none; color: inherit; }
+.sp-cats li + li .sp-cat { border-top: 1px solid var(--border); }
+.sp-cat-name { flex: 1; font-weight: 600; }
+.sp-cat-count { background: var(--tint); color: var(--primary); font-size: .8rem; font-weight: 600; min-width: 1.6rem; text-align: center; padding: .1rem .5rem; border-radius: 999px; }
+.sp-cat-count.none { background: none; color: var(--muted); }
+.sp-chev { color: var(--muted); }
+.sp-dialog-sub { margin: -.4rem 0 0; font-size: .85rem; }

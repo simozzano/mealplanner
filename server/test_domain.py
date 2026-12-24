@@ -177,6 +177,14 @@ class EditGroupSearch(unittest.TestCase):
                             {'nome': 'c', 'categoria': 'Zzz'}], SETTINGS)
         self.assertEqual([x['key'] for x in g], ['Dispensa', 'Bevande', 'Zzz'])
 
+    def test_raggruppa_per_supermercato_e_categoria(self):
+        rows = [{'nome': 'a', 'categoria': 'Bevande', 'supermercato': 'Lidl'},
+                {'nome': 'b', 'categoria': 'Dispensa', 'supermercato': 'Lidl'},
+                {'nome': 'c', 'categoria': 'Dispensa', 'supermercato': ''}]
+        g = sp.group_nested(rows, SETTINGS)
+        self.assertEqual({m['key']: [c['key'] for c in m['categories']] for m in g},
+                         {'Lidl': ['Dispensa', 'Bevande'], 'Senza supermercato': ['Dispensa']})
+
     def test_acquistati_in_fondo(self):
         g = sp.group_items([{'nome': 'a', 'categoria': 'Dispensa', 'acquistato': True},
                             {'nome': 'b', 'categoria': 'Dispensa', 'acquistato': False}], SETTINGS)
