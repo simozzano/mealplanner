@@ -57,30 +57,36 @@
 .pl-chips button { padding: .5rem .9rem; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; min-height: 40px; }
 .pl-chips button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-/* ---------- Piano: elenco giorni (iPhone) / carosello a quadrati (iPad) ---------- */
-.pl-head { display: flex; align-items: center; gap: .5rem; margin-bottom: 1.25rem; }
-.pl-head h1 { margin: 0; margin-right: auto; }
-.pl-nav { display: flex; align-items: center; gap: .15rem; }
-.pl-nav button { border: 0; background: none; color: var(--primary); font-size: 1.5rem; line-height: 1; padding: .25rem .5rem; min-height: 40px; }
-.pl-nav .pl-range { font-size: .9rem; color: var(--text); padding: .25rem; }
-.pl-add { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--primary); color: #fff; font-size: 1.5rem; line-height: 1; flex: none; }
-.pl-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+/* ---------- Piano: intestazione fissa, scorrono solo i giorni ---------- */
+.planner { display: flex; flex-direction: column; height: calc(100dvh - 2rem - var(--sat) - var(--tabbar-h) - var(--sab)); min-height: 360px; }
+@media (min-width: 768px) { .planner { height: calc(100dvh - 4rem); } }
+.planner h1 { font-size: 2rem; margin: 0; letter-spacing: -.02em; }
+.pl-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3rem; flex: none; }
+.pl-nav { display: flex; align-items: center; gap: .2rem; margin: .1rem 0 0 -.4rem; color: var(--muted); font-size: .95rem; }
+.pl-nav button { border: 0; background: none; color: var(--primary); font-size: 1.3rem; line-height: 1; padding: .1rem .4rem; }
+.pl-today { height: 44px; padding: 0 1.1rem; border-radius: 22px; border: 0; background: var(--surface); color: var(--primary);
+  font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.planner .error { flex: none; }
+.pl-days { list-style: none; margin: 0; padding: 0 0 .5rem; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; }
 .pl-day {
   display: flex; align-items: center; gap: .9rem; width: 100%; text-align: left;
   background: var(--surface); border: 0; border-radius: 16px; padding: .7rem .9rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
 }
 .pl-day.is-today { box-shadow: 0 0 0 2px var(--primary); }
-.pl-day-text { display: flex; flex-direction: column; gap: .15rem; }
+.pl-day-head { display: flex; align-items: center; gap: .9rem; width: 8.5rem; flex: none; }
+.pl-day-text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
 .pl-day-text small { color: var(--muted); }
+.pl-day-meals { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .4rem; }
+.pl-meal { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .pl-dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; font-weight: 600; }
 .pl-dot.ok { background: #6aa57a; }
 .pl-dot.partial { background: #e0a84a; }
 .pl-dot.empty { background: #d9534f; }
 .pl-dot.skip { background: #a0a0a0; }
 @media (min-width: 768px) {
-  .pl-days { flex-direction: row; overflow-x: auto; gap: .9rem; padding: .4rem .2rem 1rem; scroll-snap-type: x proximity; }
+  .pl-days { flex-direction: row; align-items: flex-start; overflow-x: auto; overflow-y: hidden; gap: .9rem; padding: .4rem .3rem 1rem; scroll-snap-type: x proximity; }
   .pl-days li { flex: none; scroll-snap-align: center; }
-  .pl-day { flex-direction: column; justify-content: center; text-align: center; width: 170px; height: 170px; gap: .7rem; }
-  .pl-day-text { align-items: center; }
-  .pl-dot { width: 56px; height: 56px; font-size: 1.4rem; }
+  .pl-day { flex-direction: column; align-items: stretch; width: 240px; min-height: 220px; gap: .8rem; }
+  .pl-day-head { width: auto; }
+  .pl-dot { width: 52px; height: 52px; font-size: 1.3rem; }
 }

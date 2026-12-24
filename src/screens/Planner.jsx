@@ -6,6 +6,8 @@ import {
 import { Loader } from '../components/Loader.jsx';
 import { MealDialog } from './planner/MealDialog.jsx';
 import { MealWizard } from './planner/MealWizard.jsx';
+import { dayMeals } from '../lib/summary.js';
+import '../styles/summary.css';
 import '../styles/planner.css';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -44,9 +46,10 @@ export function Planner() {
 
   // Il giorno corrente deve essere visibile all'apertura (e quando si torna al periodo corrente)
   const todayRef = useRef(null);
+  const [goToday, setGoToday] = useState(0); // cambia a ogni pressione di "Oggi", anche se il periodo è già quello corrente
   useEffect(() => {
     todayRef.current?.scrollIntoView({ block: 'center', inline: 'center' });
-  }, [first, last]);
+  }, [first, last, goToday]);
 
   async function run(fn, next = null) {
     if (busyRef.current) return false;
@@ -90,13 +93,15 @@ export function Planner() {
   return (
     <section class="planner">
       <div class="pl-head">
-        <h1>Piano</h1>
-        <div class="pl-nav">
-          <button onClick={() => setAnchor(shiftPeriod(anchor, prefs.days, -1))} aria-label="Periodo precedente">‹</button>
-          <button class="pl-range" onClick={() => setAnchor(new Date())} aria-label="Torna a oggi">{label}</button>
-          <button onClick={() => setAnchor(shiftPeriod(anchor, prefs.days, 1))} aria-label="Periodo successivo">›</button>
+        <div>
+          <h1>Piano</h1>
+          <div class="pl-nav">
+            <button onClick={() => setAnchor(shiftPeriod(anchor, prefs.days, -1))} aria-label="Periodo precedente">‹</button>
+            <span class="pl-range">{label}</span>
+            <button onClick={() => setAnchor(shiftPeriod(anchor, prefs.days, 1))} aria-label="Periodo successivo">›</button>
+          </div>
         </div>
-        <button class="pl-add" onClick={() => setUi({ type: 'wizard', preset: {} })} aria-label="Aggiungi pasto">+</button>
+        <button class="pl-today" onClick={() => { setAnchor(new Date()); setGoToday((n) => n + 1); }}>Oggi</button>
       </div>
       {error && <p class="error">{error}</p>}
 
@@ -104,6 +109,7 @@ export function Planner() {
         {days.map((iso) => {
           const status = dayStatus(iso, statusCtx, prefs.meals);
           const d = parseISO(iso);
+          const meals = dayMeals(rows, iso);
           return (
             <li key={iso}>
               <button
@@ -112,10 +118,18 @@ export function Planner() {
                 onClick={() => setUi({ type: 'day', iso })}
                 aria-label={`${fmtLong(iso)}: ${STATUS_LABEL[status]}`}
               >
-                <span class={`pl-dot ${status}`}>{d.getDate()}</span>
-                <span class="pl-day-text">
-                  <strong>{cap(d.toLocaleDateString('it-IT', { weekday: 'long' }))}</strong>
-                  <small>{cap(d.toLocaleDateString('it-IT', { month: 'long' }))}</small>
+                <span class="pl-day-head">
+                  <span class={`pl-dot ${status}`}>{d.getDate()}</span>
+                  <span class="pl-day-text">
+                    <strong>{cap(d.toLocaleDateString('it-IT', { weekday: 'long' }))}</strong>
+                    <small>{cap(d.toLocaleDateString('it-IT', { month: 'long' }))}</small>
+                  </span>
+                </span>
+                <span class="pl-day-meals">
+                  {meals.map((m) => (
+                    <span class="pl-meal" key={m.id}><span class="sm-pill">{m.pasto}</span><span class="sm-meal-title">{m.titolo}</span></span>
+                  ))}
+                  {!meals.length && <span class="muted">{status === 'skip' ? 'Giornata saltata' : 'Nessun pasto pianificato'}</span>}
                 </span>
               </button>
             </li>

@@ -16,30 +16,31 @@ export function headerDate(date = new Date()) {
   return `${w.charAt(0).toUpperCase()}${w.slice(1)} ${date.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`;
 }
 
-/** Pasti di oggi e domani -> [{ iso, label, short, skipped, meals: [{ id, pasto, titolo }] }] */
+/** Pasti di un giorno (ordinati per momento) -> [{ id, pasto, titolo, foto, persone }] */
+export function dayMeals(rows, iso) {
+  const order = Object.fromEntries(MEALS.map((m, n) => [m.key, n]));
+  return rows
+    .filter((r) => rowDate(r) === iso && r.pasto !== SKIP)
+    .sort((a, b) => (order[a.pasto] ?? 9) - (order[b.pasto] ?? 9))
+    .map((r) => ({
+      id: r.id,
+      pasto: MEALS.find((m) => m.key === r.pasto)?.label || r.pasto,
+      titolo: r.ricetta?.titolo || 'Ricetta eliminata',
+      foto: r.ricetta?.foto || '',
+      persone: r.persone,
+    }));
+}
+
+/** Pasti di oggi e domani -> [{ iso, label, short, skipped, meals }] */
 export function todayAndTomorrow(rows, now = new Date()) {
   const days = [
     { iso: toISO(now), label: 'Oggi' },
     { iso: toISO(addDays(now, 1)), label: 'Domani' },
   ];
-  const order = Object.fromEntries(MEALS.map((m, n) => [m.key, n]));
-  return days.map((d) => {
-    const own = rows.filter((r) => rowDate(r) === d.iso);
-    const meals = own
-      .filter((r) => r.pasto !== SKIP)
-      .sort((a, b) => (order[a.pasto] ?? 9) - (order[b.pasto] ?? 9))
-      .map((r) => ({
-        id: r.id,
-        pasto: MEALS.find((m) => m.key === r.pasto)?.label || r.pasto,
-        titolo: r.ricetta?.titolo || 'Ricetta eliminata',
-        foto: r.ricetta?.foto || '',
-        persone: r.persone,
-      }));
-    return {
-      ...d,
-      short: parseISO(d.iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }),
-      skipped: own.some((r) => r.pasto === SKIP),
-      meals,
-    };
-  });
+  return days.map((d) => ({
+    ...d,
+    short: parseISO(d.iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }),
+    skipped: rows.some((r) => rowDate(r) === d.iso && r.pasto === SKIP),
+    meals: dayMeals(rows, d.iso),
+  }));
 }
